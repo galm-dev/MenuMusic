@@ -15,7 +15,6 @@ final class StatusBarCoordinator: NSObject {
     init(store: PlaybackStore) {
         self.store = store
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.autosaveName = "MenuMusicStatusItem"
         miniPlayerController = MiniPlayerWindowController(store: store)
         settingsController = SettingsWindowController(store: store)
         super.init()
@@ -74,14 +73,13 @@ final class StatusBarCoordinator: NSObject {
             snapshot.track.map { track in
                 let prefix = String(track.title.prefix(28))
                 return " \(prefix)\(track.title.count > 28 ? "…" : "")"
-            } ?? ""
+            } ?? " MenuMusic"
         default:
-            ""
+            " MenuMusic"
         }
         button.title = title
         button.toolTip = statusItemTooltip(phase: phase, snapshot: snapshot)
         mouseCaptureView.toolTip = button.toolTip
-        statusItem.length = title.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength
     }
 
     private func statusItemTooltip(phase: PlaybackPhase, snapshot: PlaybackSnapshot) -> String {
