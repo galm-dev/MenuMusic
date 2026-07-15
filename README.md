@@ -24,8 +24,15 @@ The notch surface and Apple Music integration are intentionally excluded until t
 ## Build and run
 
 ```sh
+./scripts/install-app.sh
+```
+
+This creates a release build, installs it at `~/Applications/MenuMusic.app`, verifies its signature, and launches it. Keeping the launched app at a stable installed path avoids macOS treating transient development artifacts as different menu bar applications.
+
+To build without installing:
+
+```sh
 ./scripts/build-app.sh
-open dist/MenuMusic.app
 ```
 
 Run the automated suite with `swift test` when Xcode 16+ is installed and selected. A standalone Command Line Tools installation can build the app, but some distributions do not include the `Testing` runtime.

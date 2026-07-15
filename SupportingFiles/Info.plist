@@ -4,7 +4,7 @@
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleExecutable</key><string>MenuMusic</string>
-    <key>CFBundleIdentifier</key><string>dev.marcusmartins.MenuMusic</string>
+    <key>CFBundleIdentifier</key><string>dev.marcusmartins.MenuMusic.MVP</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>MenuMusic</string>
     <key>CFBundlePackageType</key><string>APPL</string>
