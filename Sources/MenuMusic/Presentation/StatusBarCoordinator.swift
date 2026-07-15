@@ -15,6 +15,7 @@ final class StatusBarCoordinator: NSObject {
     init(store: PlaybackStore) {
         self.store = store
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.autosaveName = "MenuMusicStatusItem"
         miniPlayerController = MiniPlayerWindowController(store: store)
         settingsController = SettingsWindowController(store: store)
         super.init()
@@ -26,7 +27,9 @@ final class StatusBarCoordinator: NSObject {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
+        statusItem.isVisible = true
         button.imagePosition = .imageLeading
+        button.imageScaling = .scaleProportionallyDown
         mouseCaptureView.frame = button.bounds
         mouseCaptureView.autoresizingMask = [.width, .height]
         mouseCaptureView.onMouseButton = { [weak self, weak button] buttonNumber in
@@ -66,7 +69,7 @@ final class StatusBarCoordinator: NSObject {
             accessibilityDescription: isPlaying ? "Spotify is playing" : "Spotify playback"
         )
         button.image?.isTemplate = true
-        button.title = switch phase {
+        let title = switch phase {
         case .playing, .paused:
             snapshot.track.map { track in
                 let prefix = String(track.title.prefix(28))
@@ -75,9 +78,10 @@ final class StatusBarCoordinator: NSObject {
         default:
             ""
         }
+        button.title = title
         button.toolTip = statusItemTooltip(phase: phase, snapshot: snapshot)
         mouseCaptureView.toolTip = button.toolTip
-        statusItem.length = NSStatusItem.variableLength
+        statusItem.length = title.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength
     }
 
     private func statusItemTooltip(phase: PlaybackPhase, snapshot: PlaybackSnapshot) -> String {
