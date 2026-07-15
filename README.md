@@ -1,0 +1,53 @@
+# MenuMusic
+
+A small native macOS menu bar controller for Spotify. MenuMusic is built with Swift 6, SwiftUI, AppKit, Apple Events, and Core Audio. It has no account, backend, analytics, or private API.
+
+## Current MVP slice
+
+- menu bar popover with track, artist, album, artwork, progress, and seek;
+- play/pause, previous, and next;
+- clearly separated Spotify and Mac output volumes;
+- explicit Spotify Automation onboarding;
+- floating mini player;
+- adaptive polling and optimistic play/pause feedback;
+- empty, permission, and transient-error states.
+
+The notch surface and Apple Music integration are intentionally excluded until the Spotify-first core is proven. Global shortcuts, configurable status items, launch at login, and release automation remain before `1.0.0`.
+
+## Requirements
+
+- macOS 15 or newer;
+- Swift 6 toolchain (Xcode 16+ or current Command Line Tools);
+- Spotify Desktop for live playback control.
+
+## Build and run
+
+```sh
+./scripts/build-app.sh
+open dist/MenuMusic.app
+```
+
+Run the automated suite with `swift test` when Xcode 16+ is installed and selected. A standalone Command Line Tools installation can build the app, but some distributions do not include the `Testing` runtime.
+
+For visual automation, build the debug-only window host and launch it directly:
+
+```sh
+UI_TEST_HOST=1 ./scripts/build-app.sh debug
+./dist/MenuMusic.app/Contents/MacOS/MenuMusic --ui-test
+```
+
+`UI_TEST_HOST` is compile-time-only and is absent from normal debug and release bundles.
+
+The first connection is initiated only after clicking **Request Access**. macOS then asks whether MenuMusic may automate Spotify.
+
+## Architecture
+
+`PlaybackProvider` isolates Spotify's AppleScript dictionary from the UI. `PlaybackStore` is the single observable state shared by the menu popover and mini player. `SystemAudioService` uses public Core Audio properties and reports unsupported output-device volume without simulating media keys or installing a driver.
+
+## Privacy
+
+MenuMusic stores preferences locally and performs no telemetry. Track metadata is never logged. The only network request made by the app is SwiftUI's HTTPS artwork load from the URL Spotify exposes.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

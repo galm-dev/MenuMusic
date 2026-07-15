@@ -1,0 +1,184 @@
+@preconcurrency import AppKit
+import Combine
+import Foundation
+
+@MainActor
+final class PlaybackStore: ObservableObject {
+    @Published private(set) var phase: PlaybackPhase = .unavailable
+    @Published private(set) var snapshot: PlaybackSnapshot = .idle
+    @Published private(set) var systemAudio: SystemAudioSnapshot = .unavailable
+    @Published private(set) var permission: AutomationPermission
+    @Published private(set) var errorMessage: String?
+    @Published var preferredVolumeTarget: PreferredVolumeTarget {
+        didSet { defaults.set(preferredVolumeTarget.rawValue, forKey: Keys.preferredVolumeTarget) }
+    }
+
+    private let provider: any PlaybackProvider
+    private let audioService: SystemAudioService
+    private let defaults: UserDefaults
+    private var pollingTask: Task<Void, Never>?
+    private var commandInFlight = false
+
+    init(
+        provider: any PlaybackProvider = SpotifyPlaybackProvider(),
+        audioService: SystemAudioService = SystemAudioService(),
+        defaults: UserDefaults = .standard
+    ) {
+        self.provider = provider
+        self.audioService = audioService
+        self.defaults = defaults
+        permission = AutomationPermission(rawValue: defaults.string(forKey: Keys.automationPermission) ?? "") ?? .notRequested
+        preferredVolumeTarget = PreferredVolumeTarget(rawValue: defaults.string(forKey: Keys.preferredVolumeTarget) ?? "") ?? .spotify
+    }
+
+    deinit { pollingTask?.cancel() }
+
+    var menuBarTitle: String {
+        guard phase == .playing || phase == .paused else { return "" }
+        return snapshot.track?.title ?? ""
+    }
+
+    var isPlayerAvailable: Bool { phase == .playing || phase == .paused || phase == .idle }
+
+    func start() {
+        guard pollingTask == nil else { return }
+        pollingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                await self.refresh()
+                let seconds = switch self.phase {
+                case .playing: 1
+                case .paused, .idle: 3
+                default: 10
+                }
+                try? await Task.sleep(for: .seconds(seconds))
+            }
+        }
+    }
+
+    func refresh() async {
+        systemAudio = await audioService.snapshot()
+        let availability = await provider.availability()
+        guard availability == .running else {
+            phase = .unavailable
+            snapshot = .idle
+            errorMessage = availability == .notInstalled ? "Spotify is not installed." : nil
+            return
+        }
+        guard permission != .notRequested else {
+            phase = .permissionRequired
+            return
+        }
+        await loadSnapshot()
+    }
+
+    func requestAccess() async {
+        await loadSnapshot()
+    }
+
+    func playPause() async {
+        guard !commandInFlight else { return }
+        let previousPhase = phase
+        phase = phase == .playing ? .paused : .playing
+        if !(await performCommand({ try await self.provider.playPause() })) {
+            phase = previousPhase
+        }
+    }
+
+    func next() async {
+        await performCommand({ try await self.provider.next() })
+    }
+
+    func previous() async {
+        await performCommand({ try await self.provider.previous() })
+    }
+
+    func seek(to seconds: TimeInterval) async {
+        let oldPosition = snapshot.position
+        snapshot.position = seconds
+        if !(await performCommand({ try await self.provider.seek(to: seconds) })) {
+            snapshot.position = oldPosition
+        }
+    }
+
+    func setSpotifyVolume(_ value: Double) async {
+        let oldVolume = snapshot.playerVolume
+        snapshot.playerVolume = value
+        if !(await performCommand({ try await self.provider.setVolume(value) })) {
+            snapshot.playerVolume = oldVolume
+        }
+    }
+
+    func setSystemVolume(_ value: Double) async {
+        systemAudio.volume = value
+        do {
+            try await audioService.setVolume(value)
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+            systemAudio = await audioService.snapshot()
+        }
+    }
+
+    func toggleSystemMute() async {
+        do {
+            try await audioService.setMuted(!systemAudio.isMuted)
+            systemAudio = await audioService.snapshot()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func openSpotify() {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.spotify.client") {
+            NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        }
+    }
+
+    func openAutomationSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    private func loadSnapshot() async {
+        do {
+            let newSnapshot = try await provider.snapshot()
+            snapshot = newSnapshot
+            phase = newSnapshot.phase
+            setPermission(.authorized)
+            errorMessage = nil
+        } catch PlaybackProviderError.permissionDenied {
+            setPermission(.denied)
+            phase = .permissionRequired
+            errorMessage = "Automation access is required to control Spotify."
+        } catch {
+            phase = .transientError
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    @discardableResult
+    private func performCommand(_ command: () async throws -> Void) async -> Bool {
+        guard !commandInFlight else { return false }
+        commandInFlight = true
+        defer { commandInFlight = false }
+        do {
+            try await command()
+            errorMessage = nil
+            try? await Task.sleep(for: .milliseconds(250))
+            await loadSnapshot()
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    private func setPermission(_ value: AutomationPermission) {
+        permission = value
+        defaults.set(value.rawValue, forKey: Keys.automationPermission)
+    }
+
+    private enum Keys {
+        static let automationPermission = "automationPermission"
+        static let preferredVolumeTarget = "preferredVolumeTarget"
+    }
+}

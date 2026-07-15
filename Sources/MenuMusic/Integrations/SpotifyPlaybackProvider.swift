@@ -1,0 +1,92 @@
+@preconcurrency import AppKit
+import Foundation
+
+actor SpotifyPlaybackProvider: PlaybackProvider {
+    private let bundleIdentifier = "com.spotify.client"
+
+    func availability() -> PlayerAvailability {
+        guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) != nil else {
+            return .notInstalled
+        }
+        return NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty
+            ? .notRunning
+            : .running
+    }
+
+    func snapshot() throws -> PlaybackSnapshot {
+        guard availability() == .running else { throw PlaybackProviderError.notRunning }
+
+        let result = try execute("""
+            tell application id "com.spotify.client"
+                set playbackState to player state as string
+                if playbackState is "stopped" then
+                    return {playbackState, "", "", "", "0", "0", (sound volume as string), ""}
+                end if
+                set currentItem to current track
+                return {playbackState, name of currentItem, artist of currentItem, album of currentItem, (duration of currentItem as string), (player position as string), (sound volume as string), artwork url of currentItem}
+            end tell
+            """)
+
+        guard result.numberOfItems >= 8 else { throw PlaybackProviderError.malformedResponse }
+        let state = string(at: 1, in: result)
+        if state == "stopped" { return .idle }
+
+        // Spotify's AppleScript dictionary reports track duration in milliseconds,
+        // while player position is expressed in seconds.
+        let duration = number(at: 5, in: result) / 1_000
+        let track = Track(
+            title: string(at: 2, in: result),
+            artist: string(at: 3, in: result),
+            album: string(at: 4, in: result),
+            duration: duration,
+            artworkURL: URL(string: string(at: 8, in: result)).flatMap { $0.scheme == "https" ? $0 : nil }
+        )
+
+        return PlaybackSnapshot(
+            phase: state == "playing" ? .playing : .paused,
+            track: track,
+            position: min(max(number(at: 6, in: result), 0), duration),
+            playerVolume: min(max(number(at: 7, in: result) / 100, 0), 1),
+            capabilities: .spotify
+        )
+    }
+
+    func playPause() throws { _ = try execute("tell application id \"com.spotify.client\" to playpause") }
+    func next() throws { _ = try execute("tell application id \"com.spotify.client\" to next track") }
+    func previous() throws { _ = try execute("tell application id \"com.spotify.client\" to previous track") }
+
+    func seek(to seconds: TimeInterval) throws {
+        let safeValue = max(0, seconds)
+        _ = try execute("tell application id \"com.spotify.client\" to set player position to \(safeValue)")
+    }
+
+    func setVolume(_ value: Double) throws {
+        let percent = Int((min(max(value, 0), 1) * 100).rounded())
+        _ = try execute("tell application id \"com.spotify.client\" to set sound volume to \(percent)")
+    }
+
+    private func execute(_ source: String) throws -> NSAppleEventDescriptor {
+        guard let script = NSAppleScript(source: source) else {
+            throw PlaybackProviderError.malformedResponse
+        }
+        var error: NSDictionary?
+        let result = script.executeAndReturnError(&error)
+        if let error, let number = error[NSAppleScript.errorNumber] as? Int {
+            switch number {
+            case -1743: throw PlaybackProviderError.permissionDenied
+            case -600, -609: throw PlaybackProviderError.notRunning
+            case -1712: throw PlaybackProviderError.notResponding
+            default: throw PlaybackProviderError.commandFailed(number)
+            }
+        }
+        return result
+    }
+
+    private func string(at index: Int, in descriptor: NSAppleEventDescriptor) -> String {
+        descriptor.atIndex(index)?.stringValue ?? ""
+    }
+
+    private func number(at index: Int, in descriptor: NSAppleEventDescriptor) -> Double {
+        Double(string(at: index, in: descriptor)) ?? 0
+    }
+}
