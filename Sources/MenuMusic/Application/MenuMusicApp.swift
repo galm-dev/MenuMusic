@@ -3,6 +3,9 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let store = PlaybackStore()
+    private var statusBarCoordinator: StatusBarCoordinator?
+
     #if UI_TEST_HOST
     private var uiTestWindowController: NSWindowController?
     #endif
@@ -10,10 +13,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isUITestHost = ProcessInfo.processInfo.arguments.contains("--ui-test")
         NSApplication.shared.setActivationPolicy(isUITestHost ? .regular : .accessory)
+        statusBarCoordinator = StatusBarCoordinator(store: store)
+        store.start()
         if isUITestHost {
             NSApplication.shared.activate(ignoringOtherApps: true)
             #if UI_TEST_HOST
-            let testStore = PlaybackStore()
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 360, height: 500),
                 styleMask: [.titled, .closable],
@@ -21,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 defer: false
             )
             window.title = "MenuMusic UI Test"
-            let hostingController = NSHostingController(rootView: PlaybackPopoverView(store: testStore))
+            let hostingController = NSHostingController(rootView: PlaybackPopoverView(store: store))
             hostingController.sizingOptions = []
             window.contentViewController = hostingController
             window.setContentSize(NSSize(width: 360, height: 500))
@@ -37,32 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct MenuMusicApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var store = PlaybackStore()
 
     var body: some Scene {
-        MenuBarExtra {
-            PlaybackPopoverView(store: store)
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: store.phase == .playing ? "music.note" : "music.note.list")
-                if !store.menuBarTitle.isEmpty {
-                    Text(store.menuBarTitle).lineLimit(1)
-                }
-            }
-            .task { store.start() }
-        }
-        .menuBarExtraStyle(.window)
-
-        Window("Mini Player", id: "mini-player") {
-            MiniPlayerView(store: store)
-        }
-        .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
-        .defaultPosition(.center)
-
         Settings {
-            SettingsView(store: store)
+            SettingsView(store: appDelegate.store)
         }
-
     }
 }

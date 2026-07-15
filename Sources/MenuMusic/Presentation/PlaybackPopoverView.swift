@@ -3,7 +3,8 @@ import SwiftUI
 
 struct PlaybackPopoverView: View {
     @ObservedObject var store: PlaybackStore
-    @Environment(\.openWindow) private var openWindow
+    var showMiniPlayer: () -> Void = {}
+    var showSettings: () -> Void = {}
     @State private var seeking = false
     @State private var draftPosition = 0.0
     @State private var draftSpotifyVolume: Double?
@@ -123,8 +124,8 @@ struct PlaybackPopoverView: View {
                 Button("Open Spotify") { store.openSpotify() }
                 Spacer()
                 Menu {
-                    Button("Show Mini Player") { openWindow(id: "mini-player") }
-                    SettingsLink { Text("Settings") }
+                    Button("Show Mini Player", action: showMiniPlayer)
+                    Button("Settings", action: showSettings)
                     Divider()
                     Button("Quit MenuMusic") { NSApplication.shared.terminate(nil) }
                 } label: {

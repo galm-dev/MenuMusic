@@ -1,0 +1,178 @@
+import AppKit
+@preconcurrency import Combine
+import SwiftUI
+
+@MainActor
+final class StatusBarCoordinator: NSObject {
+    private let store: PlaybackStore
+    private let statusItem: NSStatusItem
+    private let popover = NSPopover()
+    private let miniPlayerController: MiniPlayerWindowController
+    private let settingsController: SettingsWindowController
+    private let mouseCaptureView = StatusBarMouseCaptureView(frame: .zero)
+    private var cancellables = Set<AnyCancellable>()
+
+    init(store: PlaybackStore) {
+        self.store = store
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        miniPlayerController = MiniPlayerWindowController(store: store)
+        settingsController = SettingsWindowController(store: store)
+        super.init()
+
+        configureStatusItem()
+        configurePopover()
+        observePlayback()
+    }
+
+    private func configureStatusItem() {
+        guard let button = statusItem.button else { return }
+        button.imagePosition = .imageLeading
+        mouseCaptureView.frame = button.bounds
+        mouseCaptureView.autoresizingMask = [.width, .height]
+        mouseCaptureView.onMouseButton = { [weak self, weak button] buttonNumber in
+            guard let self, let button else { return }
+            self.handle(StatusBarInteraction.resolve(buttonNumber: buttonNumber), from: button)
+        }
+        button.addSubview(mouseCaptureView)
+        updateStatusItem(phase: store.phase, snapshot: store.snapshot)
+    }
+
+    private func configurePopover() {
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentSize = NSSize(width: 360, height: 460)
+        popover.contentViewController = NSHostingController(
+            rootView: PlaybackPopoverView(
+                store: store,
+                showMiniPlayer: { [weak miniPlayerController] in miniPlayerController?.toggle() },
+                showSettings: { [weak settingsController] in settingsController?.show() }
+            )
+        )
+    }
+
+    private func observePlayback() {
+        Publishers.CombineLatest(store.$phase, store.$snapshot)
+            .sink { [weak self] phase, snapshot in
+                self?.updateStatusItem(phase: phase, snapshot: snapshot)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func updateStatusItem(phase: PlaybackPhase, snapshot: PlaybackSnapshot) {
+        guard let button = statusItem.button else { return }
+        let isPlaying = phase == .playing
+        button.image = NSImage(
+            systemSymbolName: isPlaying ? "music.note" : "music.note.list",
+            accessibilityDescription: isPlaying ? "Spotify is playing" : "Spotify playback"
+        )
+        button.image?.isTemplate = true
+        button.title = switch phase {
+        case .playing, .paused:
+            snapshot.track.map { track in
+                let prefix = String(track.title.prefix(28))
+                return " \(prefix)\(track.title.count > 28 ? "…" : "")"
+            } ?? ""
+        default:
+            ""
+        }
+        button.toolTip = statusItemTooltip(phase: phase, snapshot: snapshot)
+        mouseCaptureView.toolTip = button.toolTip
+        statusItem.length = NSStatusItem.variableLength
+    }
+
+    private func statusItemTooltip(phase: PlaybackPhase, snapshot: PlaybackSnapshot) -> String {
+        switch phase {
+        case .playing, .paused:
+            guard let track = snapshot.track else { return "MenuMusic" }
+            return "\(track.title) — \(track.artist)"
+        case .permissionRequired:
+            return "MenuMusic needs Spotify Automation access"
+        case .unavailable:
+            return "Spotify is not running"
+        case .idle:
+            return "Nothing playing"
+        case .transientError:
+            return "Spotify is not responding"
+        }
+    }
+
+    private func handle(_ interaction: StatusBarInteraction, from button: NSStatusBarButton) {
+        switch interaction {
+        case .togglePopover:
+            togglePopover(from: button)
+        case .showContextMenu:
+            showContextMenu(from: button)
+        case .playPause:
+            performPlaybackCommand(from: button) { await self.store.playPause() }
+        case .previous:
+            performPlaybackCommand(from: button) { await self.store.previous() }
+        case .next:
+            performPlaybackCommand(from: button) { await self.store.next() }
+        case .ignored:
+            break
+        }
+    }
+
+    private func performPlaybackCommand(
+        from button: NSStatusBarButton,
+        _ command: @escaping @MainActor () async -> Void
+    ) {
+        guard store.isPlayerAvailable else {
+            showPopover(from: button)
+            return
+        }
+        Task { await command() }
+    }
+
+    private func togglePopover(from button: NSStatusBarButton) {
+        if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            showPopover(from: button)
+        }
+    }
+
+    private func showPopover(from button: NSStatusBarButton) {
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    private func showContextMenu(from button: NSStatusBarButton) {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Open Spotify", action: #selector(openSpotify), keyEquivalent: "")
+        menu.addItem(withTitle: "Show Mini Player", action: #selector(showMiniPlayer), keyEquivalent: "")
+        menu.addItem(withTitle: "Settings", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit MenuMusic", action: #selector(quit), keyEquivalent: "q")
+        for item in menu.items where item.action != nil { item.target = self }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
+    }
+
+    @objc private func openSpotify() { store.openSpotify() }
+    @objc private func showMiniPlayer() { miniPlayerController.toggle() }
+    @objc private func showSettings() { settingsController.show() }
+    @objc private func quit() { NSApplication.shared.terminate(nil) }
+}
+
+@MainActor
+private final class StatusBarMouseCaptureView: NSView {
+    var onMouseButton: ((Int) -> Void)?
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        if NSApplication.shared.currentEvent?.modifierFlags.contains(.command) == true {
+            return superview
+        }
+        return self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onMouseButton?(event.buttonNumber)
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        onMouseButton?(event.buttonNumber)
+    }
+
+    override func otherMouseDown(with event: NSEvent) {
+        onMouseButton?(event.buttonNumber)
+    }
+}
