@@ -4,25 +4,29 @@ import Foundation
 actor SystemAudioService {
     func snapshot() -> SystemAudioSnapshot {
         guard let device = defaultOutputDevice() else { return .unavailable }
-        let volumeAddress = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyVolumeScalar,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
+        let volumeAddresses = addresses(
+            for: kAudioDevicePropertyVolumeScalar,
+            on: device,
+            requireSettable: false
         )
+        let volumeValues = volumeAddresses.compactMap { readFloat($0, from: device) }
         let muteAddress = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyMute,
             mScope: kAudioDevicePropertyScopeOutput,
             mElement: kAudioObjectPropertyElementMain
         )
 
-        var readableVolumeAddress = volumeAddress
-        let canRead = AudioObjectHasProperty(device, &readableVolumeAddress)
-        let canSet = isSettable(volumeAddress, on: device)
+        let canRead = !volumeValues.isEmpty
+        let canSet = !addresses(
+            for: kAudioDevicePropertyVolumeScalar,
+            on: device,
+            requireSettable: true
+        ).isEmpty
         let canMute = isSettable(muteAddress, on: device)
 
         return SystemAudioSnapshot(
             deviceName: deviceName(device) ?? "Mac output",
-            volume: readFloat(volumeAddress, from: device) ?? 0,
+            volume: volumeValues.isEmpty ? 0 : volumeValues.reduce(0, +) / Double(volumeValues.count),
             isMuted: (readUInt32(muteAddress, from: device) ?? 0) != 0,
             canReadVolume: canRead,
             canSetVolume: canSet,
@@ -32,16 +36,21 @@ actor SystemAudioService {
 
     func setVolume(_ value: Double) throws {
         guard let device = defaultOutputDevice() else { throw SystemAudioError.outputUnavailable }
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyVolumeScalar,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
+        let writableAddresses = addresses(
+            for: kAudioDevicePropertyVolumeScalar,
+            on: device,
+            requireSettable: true
         )
-        var scalar = Float32(min(max(value, 0), 1))
-        let status = AudioObjectSetPropertyData(
-            device, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &scalar
-        )
-        if status != noErr { throw SystemAudioError.notWritable }
+        guard !writableAddresses.isEmpty else { throw SystemAudioError.notWritable }
+
+        for originalAddress in writableAddresses {
+            var address = originalAddress
+            var scalar = Float32(min(max(value, 0), 1))
+            let status = AudioObjectSetPropertyData(
+                device, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &scalar
+            )
+            if status != noErr { throw SystemAudioError.notWritable }
+        }
     }
 
     func setMuted(_ muted: Bool) throws {
@@ -106,6 +115,66 @@ actor SystemAudioService {
         var address = original
         var settable = DarwinBoolean(false)
         return AudioObjectIsPropertySettable(device, &address, &settable) == noErr && settable.boolValue
+    }
+
+    private func addresses(
+        for selector: AudioObjectPropertySelector,
+        on device: AudioDeviceID,
+        requireSettable: Bool
+    ) -> [AudioObjectPropertyAddress] {
+        let main = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        if hasProperty(main, on: device), !requireSettable || isSettable(main, on: device) {
+            return [main]
+        }
+
+        return outputChannelElements(on: device).compactMap { element in
+            let address = AudioObjectPropertyAddress(
+                mSelector: selector,
+                mScope: kAudioDevicePropertyScopeOutput,
+                mElement: element
+            )
+            guard hasProperty(address, on: device), !requireSettable || isSettable(address, on: device) else {
+                return nil
+            }
+            return address
+        }
+    }
+
+    private func outputChannelElements(on device: AudioDeviceID) -> [AudioObjectPropertyElement] {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyStreamConfiguration,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size = UInt32(0)
+        guard AudioObjectGetPropertyDataSize(device, &address, 0, nil, &size) == noErr, size > 0 else {
+            return []
+        }
+
+        let storage = UnsafeMutableRawPointer.allocate(
+            byteCount: Int(size),
+            alignment: MemoryLayout<AudioBufferList>.alignment
+        )
+        defer { storage.deallocate() }
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, storage) == noErr else {
+            return []
+        }
+
+        let list = storage.assumingMemoryBound(to: AudioBufferList.self)
+        let channelCount = UnsafeMutableAudioBufferListPointer(list).reduce(0) {
+            $0 + Int($1.mNumberChannels)
+        }
+        guard channelCount > 0 else { return [] }
+        return (1...channelCount).map(AudioObjectPropertyElement.init)
+    }
+
+    private func hasProperty(_ original: AudioObjectPropertyAddress, on device: AudioDeviceID) -> Bool {
+        var address = original
+        return AudioObjectHasProperty(device, &address)
     }
 
 }

@@ -12,3 +12,8 @@ import Testing
     #expect(PreferredVolumeTarget.macOutput.label == "Mac output")
     #expect(PreferredVolumeTarget.spotify != .macOutput)
 }
+
+@Test func spotifyParsesLocalizedDecimalPosition() {
+    #expect(SpotifyPlaybackProvider.parseNumber("59,686000823975") == 59.686000823975)
+    #expect(SpotifyPlaybackProvider.parseNumber("59.686000823975") == 59.686000823975)
+}

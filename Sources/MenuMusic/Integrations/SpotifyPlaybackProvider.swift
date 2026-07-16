@@ -20,10 +20,10 @@ actor SpotifyPlaybackProvider: PlaybackProvider {
             tell application id "com.spotify.client"
                 set playbackState to player state as string
                 if playbackState is "stopped" then
-                    return {playbackState, "", "", "", "0", "0", (sound volume as string), ""}
+                    return {playbackState, "", "", "", 0, 0, sound volume, ""}
                 end if
                 set currentItem to current track
-                return {playbackState, name of currentItem, artist of currentItem, album of currentItem, (duration of currentItem as string), (player position as string), (sound volume as string), artwork url of currentItem}
+                return {playbackState, name of currentItem, artist of currentItem, album of currentItem, duration of currentItem, player position, sound volume, artwork url of currentItem}
             end tell
             """)
 
@@ -87,6 +87,13 @@ actor SpotifyPlaybackProvider: PlaybackProvider {
     }
 
     private func number(at index: Int, in descriptor: NSAppleEventDescriptor) -> Double {
-        Double(string(at: index, in: descriptor)) ?? 0
+        guard let value = descriptor.atIndex(index) else { return 0 }
+        return Self.parseNumber(value.stringValue ?? "") ?? value.doubleValue
+    }
+
+    static func parseNumber(_ value: String) -> Double? {
+        if let number = Double(value) { return number }
+        guard value.contains(","), !value.contains(".") else { return nil }
+        return Double(value.replacingOccurrences(of: ",", with: "."))
     }
 }
