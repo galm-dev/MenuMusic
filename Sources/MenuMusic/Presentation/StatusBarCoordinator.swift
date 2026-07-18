@@ -41,6 +41,10 @@ final class StatusBarCoordinator: NSObject {
         mouseCaptureView.onScroll = { [weak self] delta in
             self?.scheduleSpotifyVolumeAdjustment(by: delta)
         }
+        mouseCaptureView.onNavigation = { [weak self, weak button] interaction in
+            guard let self, let button else { return }
+            self.handle(interaction, from: button)
+        }
         button.addSubview(mouseCaptureView)
         updateStatusItem(phase: store.phase, snapshot: store.snapshot)
     }
@@ -92,7 +96,7 @@ final class StatusBarCoordinator: NSObject {
         switch phase {
         case .playing, .paused:
             guard let track = snapshot.track else { return "MenuMusic" }
-            return "\(track.title) — \(track.artist)\nScroll to adjust Spotify volume"
+            return "\(track.title) — \(track.artist)\nScroll: Spotify volume · Swipe: previous/next"
         case .permissionRequired:
             return "MenuMusic needs Spotify Automation access"
         case .unavailable:
@@ -185,6 +189,10 @@ final class StatusBarCoordinator: NSObject {
 private final class StatusBarMouseCaptureView: NSView {
     var onMouseButton: ((Int) -> Void)?
     var onScroll: ((Double) -> Void)?
+    var onNavigation: ((StatusBarInteraction) -> Void)?
+    private var scrollAccumulator = StatusBarScrollAccumulator()
+    private var lastScrollTimestamp = -Double.greatestFiniteMagnitude
+    private var lastNavigationTimestamp = -Double.greatestFiniteMagnitude
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         if NSApplication.shared.currentEvent?.modifierFlags.contains(.command) == true {
@@ -206,15 +214,50 @@ private final class StatusBarMouseCaptureView: NSView {
     }
 
     override func scrollWheel(with event: NSEvent) {
-        let delta = StatusBarScroll.spotifyVolumeDelta(
-            verticalDelta: Double(event.scrollingDeltaY),
-            horizontalDelta: Double(event.scrollingDeltaX),
-            isPrecise: event.hasPreciseScrollingDeltas
-        )
-        guard delta != 0 else {
-            super.scrollWheel(with: event)
+        if event.phase.contains(.began) || event.timestamp - lastScrollTimestamp >= 0.25 {
+            scrollAccumulator.resetGesture()
+        }
+        lastScrollTimestamp = event.timestamp
+        defer {
+            if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+                scrollAccumulator.resetGesture()
+            }
+        }
+
+        guard event.momentumPhase.isEmpty else { return }
+        let verticalDelta = Double(event.scrollingDeltaY)
+        let rawHorizontalDelta = Double(event.scrollingDeltaX)
+        let physicalHorizontalDelta = event.isDirectionInvertedFromDevice
+            ? -rawHorizontalDelta
+            : rawHorizontalDelta
+
+        if event.hasPreciseScrollingDeltas, abs(physicalHorizontalDelta) > abs(verticalDelta) {
+            if let interaction = scrollAccumulator.navigationInteraction(horizontalDelta: physicalHorizontalDelta) {
+                dispatchNavigation(interaction, timestamp: event.timestamp)
+            }
             return
         }
-        onScroll?(delta)
+
+        let volumeDelta = scrollAccumulator.spotifyVolumeDelta(
+            verticalDelta: verticalDelta,
+            isPrecise: event.hasPreciseScrollingDeltas
+        )
+        if volumeDelta != 0 {
+            onScroll?(volumeDelta)
+        }
+    }
+
+    override func swipe(with event: NSEvent) {
+        guard let interaction = StatusBarScroll.navigationInteraction(forSwipeDeltaX: Double(event.deltaX)) else {
+            super.swipe(with: event)
+            return
+        }
+        dispatchNavigation(interaction, timestamp: event.timestamp)
+    }
+
+    private func dispatchNavigation(_ interaction: StatusBarInteraction, timestamp: TimeInterval) {
+        guard timestamp - lastNavigationTimestamp >= 0.2 else { return }
+        lastNavigationTimestamp = timestamp
+        onNavigation?(interaction)
     }
 }

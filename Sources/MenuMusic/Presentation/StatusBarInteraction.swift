@@ -23,17 +23,46 @@ enum StatusBarInteraction: Equatable, Sendable {
 }
 
 enum StatusBarScroll {
-    private static let wheelStep = 0.05
-    private static let preciseScale = 0.01
-    private static let maximumPreciseStep = 0.05
+    static let volumeStep = 0.01
+    static let precisePointsPerStep = 10.0
+    static let navigationThreshold = 40.0
 
-    static func spotifyVolumeDelta(
-        verticalDelta: Double,
-        horizontalDelta: Double,
-        isPrecise: Bool
-    ) -> Double {
-        guard verticalDelta != 0, abs(verticalDelta) > abs(horizontalDelta) else { return 0 }
-        guard isPrecise else { return verticalDelta > 0 ? wheelStep : -wheelStep }
-        return min(max(verticalDelta * preciseScale, -maximumPreciseStep), maximumPreciseStep)
+    static func navigationInteraction(forSwipeDeltaX delta: Double) -> StatusBarInteraction? {
+        guard delta != 0 else { return nil }
+        return delta < 0 ? .previous : .next
+    }
+}
+
+struct StatusBarScrollAccumulator {
+    private var preciseVerticalRemainder = 0.0
+    private var horizontalDistance = 0.0
+    private var didNavigate = false
+
+    mutating func resetGesture() {
+        preciseVerticalRemainder = 0
+        horizontalDistance = 0
+        didNavigate = false
+    }
+
+    mutating func spotifyVolumeDelta(verticalDelta: Double, isPrecise: Bool) -> Double {
+        guard verticalDelta != 0 else { return 0 }
+        if !isPrecise {
+            let wholeLines = Int(verticalDelta.rounded(.towardZero))
+            let lines = wholeLines == 0 ? (verticalDelta > 0 ? 1 : -1) : wholeLines
+            return Double(lines) * StatusBarScroll.volumeStep
+        }
+
+        preciseVerticalRemainder += verticalDelta
+        let completedSteps = Int(preciseVerticalRemainder / StatusBarScroll.precisePointsPerStep)
+        preciseVerticalRemainder -= Double(completedSteps) * StatusBarScroll.precisePointsPerStep
+        return Double(completedSteps) * StatusBarScroll.volumeStep
+    }
+
+    mutating func navigationInteraction(horizontalDelta: Double) -> StatusBarInteraction? {
+        guard !didNavigate, horizontalDelta != 0 else { return nil }
+        horizontalDistance += horizontalDelta
+        guard abs(horizontalDistance) >= StatusBarScroll.navigationThreshold else { return nil }
+        didNavigate = true
+        return horizontalDistance < 0 ? .previous : .next
     }
 }
