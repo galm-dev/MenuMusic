@@ -244,9 +244,14 @@ private final class StatusBarMouseCaptureView: NSView {
             return
         }
 
+        // Smooth-scrolling utilities can label a physical wheel as precise and
+        // send a large point delta for one detent. Native trackpad scrolling has
+        // an active phase, which lets us preserve its proportional adjustment
+        // while keeping a mouse detent at exactly one percent.
+        let isTrackpadGesture = event.hasPreciseScrollingDeltas && !event.phase.isEmpty
         let volumeDelta = scrollAccumulator.spotifyVolumeDelta(
             verticalDelta: verticalDelta,
-            isPrecise: event.hasPreciseScrollingDeltas
+            isPrecise: isTrackpadGesture
         )
         if volumeDelta != 0 {
             onScroll?(volumeDelta)

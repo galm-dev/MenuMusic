@@ -13,10 +13,11 @@ import Testing
     #expect(StatusBarInteraction.resolve(buttonNumber: 8) == .ignored)
 }
 
-@Test func mapsMouseWheelToOnePercentPerLine() {
+@Test func capsMouseWheelEventAtOnePercent() {
     var accumulator = StatusBarScrollAccumulator()
     #expect(accumulator.spotifyVolumeDelta(verticalDelta: 1, isPrecise: false) == 0.01)
-    #expect(accumulator.spotifyVolumeDelta(verticalDelta: -3, isPrecise: false) == -0.03)
+    #expect(accumulator.spotifyVolumeDelta(verticalDelta: -3, isPrecise: false) == -0.01)
+    #expect(accumulator.spotifyVolumeDelta(verticalDelta: 70, isPrecise: false) == 0.01)
 }
 
 @Test func accumulatesTrackpadScrollIntoOnePercentSteps() {

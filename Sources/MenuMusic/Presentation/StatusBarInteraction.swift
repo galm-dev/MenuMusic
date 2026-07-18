@@ -47,9 +47,7 @@ struct StatusBarScrollAccumulator {
     mutating func spotifyVolumeDelta(verticalDelta: Double, isPrecise: Bool) -> Double {
         guard verticalDelta != 0 else { return 0 }
         if !isPrecise {
-            let wholeLines = Int(verticalDelta.rounded(.towardZero))
-            let lines = wholeLines == 0 ? (verticalDelta > 0 ? 1 : -1) : wholeLines
-            return Double(lines) * StatusBarScroll.volumeStep
+            return (verticalDelta > 0 ? 1 : -1) * StatusBarScroll.volumeStep
         }
 
         preciseVerticalRemainder += verticalDelta
