@@ -7,6 +7,7 @@ struct PlaybackPopoverView: View {
     var showSettings: () -> Void = {}
     @State private var seeking = false
     @State private var draftPosition = 0.0
+    @State private var seekGeneration = 0
     @State private var draftSpotifyVolume: Double?
     @State private var draftSystemVolume: Double?
 
@@ -147,11 +148,17 @@ struct PlaybackPopoverView: View {
                 in: 0...max(store.snapshot.track?.duration ?? 1, 1),
                 onEditingChanged: { editing in
                     if editing {
+                        seekGeneration += 1
                         seeking = true
                         draftPosition = store.snapshot.position
                     } else {
-                        seeking = false
-                        Task { await store.seek(to: draftPosition) }
+                        let target = draftPosition
+                        let generation = seekGeneration
+                        Task {
+                            await store.seek(to: target)
+                            guard seekGeneration == generation else { return }
+                            seeking = false
+                        }
                     }
                 }
             )

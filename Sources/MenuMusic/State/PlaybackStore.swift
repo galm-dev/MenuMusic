@@ -18,6 +18,7 @@ final class PlaybackStore: ObservableObject {
     private let defaults: UserDefaults
     private var pollingTask: Task<Void, Never>?
     private var commandInFlight = false
+    private var playbackRevision = 0
 
     init(
         provider: any PlaybackProvider = SpotifyPlaybackProvider(),
@@ -58,7 +59,9 @@ final class PlaybackStore: ObservableObject {
 
     func refresh() async {
         systemAudio = await audioService.snapshot()
+        guard !commandInFlight else { return }
         let availability = await provider.availability()
+        guard !commandInFlight else { return }
         guard availability == .running else {
             phase = .unavailable
             snapshot = .idle
@@ -94,9 +97,27 @@ final class PlaybackStore: ObservableObject {
     }
 
     func seek(to seconds: TimeInterval) async {
+        guard !commandInFlight else { return }
         let oldPosition = snapshot.position
+        let originalTrack = snapshot.track
         snapshot.position = seconds
-        if !(await performCommand({ try await self.provider.seek(to: seconds) })) {
+        commandInFlight = true
+        playbackRevision &+= 1
+        let commandRevision = playbackRevision
+        defer { commandInFlight = false }
+
+        do {
+            try await provider.seek(to: seconds)
+            errorMessage = nil
+            if let confirmed = await confirmedSnapshot(
+                afterSeekingTo: seconds,
+                originalTrack: originalTrack,
+                revision: commandRevision
+            ) {
+                apply(confirmed)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
             snapshot.position = oldPosition
         }
     }
@@ -139,26 +160,55 @@ final class PlaybackStore: ObservableObject {
     }
 
     private func loadSnapshot() async {
+        let requestedRevision = playbackRevision
         do {
             let newSnapshot = try await provider.snapshot()
-            snapshot = newSnapshot
-            phase = newSnapshot.phase
-            setPermission(.authorized)
-            errorMessage = nil
+            guard requestedRevision == playbackRevision else { return }
+            apply(newSnapshot)
         } catch PlaybackProviderError.permissionDenied {
+            guard requestedRevision == playbackRevision else { return }
             setPermission(.denied)
             phase = .permissionRequired
             errorMessage = "Automation access is required to control Spotify."
         } catch {
+            guard requestedRevision == playbackRevision else { return }
             phase = .transientError
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func confirmedSnapshot(
+        afterSeekingTo target: TimeInterval,
+        originalTrack: Track?,
+        revision: Int
+    ) async -> PlaybackSnapshot? {
+        for _ in 0..<8 {
+            do {
+                try await Task.sleep(for: .milliseconds(125))
+            } catch {
+                return nil
+            }
+            guard let candidate = try? await provider.snapshot() else { continue }
+            guard revision == playbackRevision else { return nil }
+            if candidate.track != originalTrack || abs(candidate.position - target) <= 3 {
+                return candidate
+            }
+        }
+        return nil
+    }
+
+    private func apply(_ newSnapshot: PlaybackSnapshot) {
+        snapshot = newSnapshot
+        phase = newSnapshot.phase
+        setPermission(.authorized)
+        errorMessage = nil
     }
 
     @discardableResult
     private func performCommand(_ command: () async throws -> Void) async -> Bool {
         guard !commandInFlight else { return false }
         commandInFlight = true
+        playbackRevision &+= 1
         defer { commandInFlight = false }
         do {
             try await command()
