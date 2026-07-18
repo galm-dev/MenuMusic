@@ -9,6 +9,7 @@ final class StatusBarCoordinator: NSObject {
     private let popover = NSPopover()
     private let miniPlayerController: MiniPlayerWindowController
     private let settingsController: SettingsWindowController
+    private let volumeHUDController = SpotifyVolumeHUDController()
     private let mouseCaptureView = StatusBarMouseCaptureView(frame: .zero)
     private var pendingSpotifyVolume: Double?
     private var spotifyVolumeCommitTask: Task<Void, Never>?
@@ -143,6 +144,9 @@ final class StatusBarCoordinator: NSObject {
 
         let currentVolume = pendingSpotifyVolume ?? store.snapshot.playerVolume
         pendingSpotifyVolume = min(max(currentVolume + delta, 0), 1)
+        if !popover.isShown, let button = statusItem.button, let pendingSpotifyVolume {
+            volumeHUDController.show(volume: pendingSpotifyVolume, relativeTo: button)
+        }
         spotifyVolumeCommitTask?.cancel()
         spotifyVolumeCommitTask = Task { [weak self] in
             do {
@@ -165,10 +169,12 @@ final class StatusBarCoordinator: NSObject {
     }
 
     private func showPopover(from button: NSStatusBarButton) {
+        volumeHUDController.close()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
     private func showContextMenu(from button: NSStatusBarButton) {
+        volumeHUDController.close()
         let menu = NSMenu()
         menu.addItem(withTitle: "Open Spotify", action: #selector(openSpotify), keyEquivalent: "")
         menu.addItem(withTitle: "Show Mini Player", action: #selector(showMiniPlayer), keyEquivalent: "")
