@@ -21,3 +21,19 @@ enum StatusBarInteraction: Equatable, Sendable {
         }
     }
 }
+
+enum StatusBarScroll {
+    private static let wheelStep = 0.05
+    private static let preciseScale = 0.01
+    private static let maximumPreciseStep = 0.05
+
+    static func spotifyVolumeDelta(
+        verticalDelta: Double,
+        horizontalDelta: Double,
+        isPrecise: Bool
+    ) -> Double {
+        guard verticalDelta != 0, abs(verticalDelta) > abs(horizontalDelta) else { return 0 }
+        guard isPrecise else { return verticalDelta > 0 ? wheelStep : -wheelStep }
+        return min(max(verticalDelta * preciseScale, -maximumPreciseStep), maximumPreciseStep)
+    }
+}

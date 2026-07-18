@@ -10,6 +10,8 @@ final class StatusBarCoordinator: NSObject {
     private let miniPlayerController: MiniPlayerWindowController
     private let settingsController: SettingsWindowController
     private let mouseCaptureView = StatusBarMouseCaptureView(frame: .zero)
+    private var pendingSpotifyVolume: Double?
+    private var spotifyVolumeCommitTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
 
     init(store: PlaybackStore) {
@@ -35,6 +37,9 @@ final class StatusBarCoordinator: NSObject {
         mouseCaptureView.onMouseButton = { [weak self, weak button] buttonNumber in
             guard let self, let button else { return }
             self.handle(StatusBarInteraction.resolve(buttonNumber: buttonNumber), from: button)
+        }
+        mouseCaptureView.onScroll = { [weak self] delta in
+            self?.scheduleSpotifyVolumeAdjustment(by: delta)
         }
         button.addSubview(mouseCaptureView)
         updateStatusItem(phase: store.phase, snapshot: store.snapshot)
@@ -87,7 +92,7 @@ final class StatusBarCoordinator: NSObject {
         switch phase {
         case .playing, .paused:
             guard let track = snapshot.track else { return "MenuMusic" }
-            return "\(track.title) — \(track.artist)"
+            return "\(track.title) — \(track.artist)\nScroll to adjust Spotify volume"
         case .permissionRequired:
             return "MenuMusic needs Spotify Automation access"
         case .unavailable:
@@ -127,6 +132,26 @@ final class StatusBarCoordinator: NSObject {
         Task { await command() }
     }
 
+    private func scheduleSpotifyVolumeAdjustment(by delta: Double) {
+        guard delta != 0,
+              store.isPlayerAvailable,
+              store.snapshot.capabilities.canSetPlayerVolume else { return }
+
+        let currentVolume = pendingSpotifyVolume ?? store.snapshot.playerVolume
+        pendingSpotifyVolume = min(max(currentVolume + delta, 0), 1)
+        spotifyVolumeCommitTask?.cancel()
+        spotifyVolumeCommitTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(100))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, let self, let target = self.pendingSpotifyVolume else { return }
+            self.pendingSpotifyVolume = nil
+            await self.store.setSpotifyVolume(target)
+        }
+    }
+
     private func togglePopover(from button: NSStatusBarButton) {
         if popover.isShown {
             popover.performClose(nil)
@@ -159,6 +184,7 @@ final class StatusBarCoordinator: NSObject {
 @MainActor
 private final class StatusBarMouseCaptureView: NSView {
     var onMouseButton: ((Int) -> Void)?
+    var onScroll: ((Double) -> Void)?
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         if NSApplication.shared.currentEvent?.modifierFlags.contains(.command) == true {
@@ -177,5 +203,18 @@ private final class StatusBarMouseCaptureView: NSView {
 
     override func otherMouseDown(with event: NSEvent) {
         onMouseButton?(event.buttonNumber)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        let delta = StatusBarScroll.spotifyVolumeDelta(
+            verticalDelta: Double(event.scrollingDeltaY),
+            horizontalDelta: Double(event.scrollingDeltaX),
+            isPrecise: event.hasPreciseScrollingDeltas
+        )
+        guard delta != 0 else {
+            super.scrollWheel(with: event)
+            return
+        }
+        onScroll?(delta)
     }
 }
