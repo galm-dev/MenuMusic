@@ -192,4 +192,23 @@
 "MenuMusic quiet mode started." = "Modo silencioso do MenuMusic iniciado.";
 "Start MenuMusic Quiet Mode" = "Iniciar modo silencioso do MenuMusic";
 
+"Client ID required" = "Client ID necessário";
+"Connect" = "Conectar";
+"Connect only to save or remove the current track from Your Library. Playback control stays local." = "Conecte apenas para salvar ou remover a faixa atual da Sua Biblioteca. O controle da reprodução continua local.";
+"Connect Spotify again to continue." = "Conecte o Spotify novamente para continuar.";
+"Connected for Your Library" = "Conectado para acessar Sua Biblioteca";
+"Disconnect" = "Desconectar";
+"Enter a Spotify Client ID first." = "Insira primeiro um Client ID do Spotify.";
+"MenuMusic could not access its Spotify credential in Keychain." = "O MenuMusic não conseguiu acessar a credencial do Spotify nas Chaves.";
+"Not connected" = "Não conectado";
+"Redirect URI" = "URI de redirecionamento";
+"Spotify account" = "Conta Spotify";
+"Spotify authorization could not be verified. Try connecting again." = "Não foi possível verificar a autorização do Spotify. Tente conectar novamente.";
+"Spotify Client ID" = "Client ID do Spotify";
+"Spotify Developer Dashboard" = "Painel do Spotify Developer";
+"Spotify returned an invalid authorization response." = "O Spotify retornou uma resposta de autorização inválida.";
+"Spotify sign-in could not be completed." = "Não foi possível concluir a conexão com o Spotify.";
+"Waiting for Spotify" = "Aguardando Spotify";
+"Waiting for Spotify approval" = "Aguardando aprovação no Spotify";
+
 "diagnostics.report" = "Diagnóstico do MenuMusic\nVersão: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomação: %@\nReprodução: %@\nItem da barra de menus: %@\nAbrir ao iniciar sessão: %@\nAutomação local: %@\nControles: scroll do mouse, botões central/laterais, scroll do trackpad e gesto horizontal\nPrivacidade: nenhum token, histórico, título de faixa, nome de usuário ou caminho de arquivo incluído";

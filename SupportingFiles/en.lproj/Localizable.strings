@@ -192,4 +192,23 @@
 "MenuMusic quiet mode started." = "MenuMusic quiet mode started.";
 "Start MenuMusic Quiet Mode" = "Start MenuMusic Quiet Mode";
 
+"Client ID required" = "Client ID required";
+"Connect" = "Connect";
+"Connect only to save or remove the current track from Your Library. Playback control stays local." = "Connect only to save or remove the current track from Your Library. Playback control stays local.";
+"Connect Spotify again to continue." = "Connect Spotify again to continue.";
+"Connected for Your Library" = "Connected for Your Library";
+"Disconnect" = "Disconnect";
+"Enter a Spotify Client ID first." = "Enter a Spotify Client ID first.";
+"MenuMusic could not access its Spotify credential in Keychain." = "MenuMusic could not access its Spotify credential in Keychain.";
+"Not connected" = "Not connected";
+"Redirect URI" = "Redirect URI";
+"Spotify account" = "Spotify account";
+"Spotify authorization could not be verified. Try connecting again." = "Spotify authorization could not be verified. Try connecting again.";
+"Spotify Client ID" = "Spotify Client ID";
+"Spotify Developer Dashboard" = "Spotify Developer Dashboard";
+"Spotify returned an invalid authorization response." = "Spotify returned an invalid authorization response.";
+"Spotify sign-in could not be completed." = "Spotify sign-in could not be completed.";
+"Waiting for Spotify" = "Waiting for Spotify";
+"Waiting for Spotify approval" = "Waiting for Spotify approval";
+
 "diagnostics.report" = "MenuMusic Diagnostics\nVersion: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomation: %@\nPlayback: %@\nMenu bar item: %@\nLaunch at login: %@\nLocal automation: %@\nInput controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe\nPrivacy: No account tokens, playback history, track titles, usernames, or file paths included";

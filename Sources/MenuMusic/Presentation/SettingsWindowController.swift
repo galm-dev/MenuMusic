@@ -6,13 +6,15 @@ final class SettingsWindowController: NSWindowController {
     init(
         store: PlaybackStore,
         diagnostics: AppDiagnosticsController,
-        localAutomation: LocalAutomationController
+        localAutomation: LocalAutomationController,
+        spotifyAccount: SpotifyAccountController
     ) {
         let hostingController = NSHostingController(
             rootView: SettingsView(
                 store: store,
                 diagnostics: diagnostics,
-                localAutomation: localAutomation
+                localAutomation: localAutomation,
+                spotifyAccount: spotifyAccount
             )
         )
         hostingController.sizingOptions = []

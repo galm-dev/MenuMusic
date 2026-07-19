@@ -21,7 +21,8 @@ final class StatusBarCoordinator: NSObject {
     init(
         store: PlaybackStore,
         diagnostics: AppDiagnosticsController,
-        localAutomation: LocalAutomationController
+        localAutomation: LocalAutomationController,
+        spotifyAccount: SpotifyAccountController
     ) {
         self.store = store
         self.diagnostics = diagnostics
@@ -36,7 +37,8 @@ final class StatusBarCoordinator: NSObject {
         settingsController = SettingsWindowController(
             store: store,
             diagnostics: diagnostics,
-            localAutomation: localAutomation
+            localAutomation: localAutomation,
+            spotifyAccount: spotifyAccount
         )
         super.init()
 

@@ -1,19 +1,23 @@
+import AppKit
 import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var store: PlaybackStore
     @ObservedObject var diagnostics: AppDiagnosticsController
     @ObservedObject var localAutomation: LocalAutomationController
+    @ObservedObject var spotifyAccount: SpotifyAccountController
     @StateObject private var launchAtLogin: LaunchAtLoginController
 
     init(
         store: PlaybackStore,
         diagnostics: AppDiagnosticsController,
-        localAutomation: LocalAutomationController
+        localAutomation: LocalAutomationController,
+        spotifyAccount: SpotifyAccountController
     ) {
         self.store = store
         self.diagnostics = diagnostics
         self.localAutomation = localAutomation
+        self.spotifyAccount = spotifyAccount
         _launchAtLogin = StateObject(wrappedValue: LaunchAtLoginController())
     }
 
@@ -21,11 +25,13 @@ struct SettingsView: View {
         store: PlaybackStore,
         diagnostics: AppDiagnosticsController,
         launchAtLogin: LaunchAtLoginController,
-        localAutomation: LocalAutomationController
+        localAutomation: LocalAutomationController,
+        spotifyAccount: SpotifyAccountController
     ) {
         self.store = store
         self.diagnostics = diagnostics
         self.localAutomation = localAutomation
+        self.spotifyAccount = spotifyAccount
         _launchAtLogin = StateObject(wrappedValue: launchAtLogin)
     }
 
@@ -34,6 +40,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 header
                 readinessSection
+                spotifyAccountSection
                 preferencesSection
                 localAutomationSection
                 diagnosticsSection
@@ -46,6 +53,82 @@ struct SettingsView: View {
         .onAppear {
             launchAtLogin.refresh()
             diagnostics.refresh()
+        }
+    }
+
+    private var spotifyAccountSection: some View {
+        SettingsCard(
+            title: "Spotify account",
+            subtitle: "Connect only to save or remove the current track from Your Library. Playback control stays local."
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    TextField(
+                        "Spotify Client ID",
+                        text: Binding(
+                            get: { spotifyAccount.clientID },
+                            set: { spotifyAccount.updateClientID($0) }
+                        )
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(spotifyAccount.state == .authorizing || spotifyAccount.isConnected)
+                    .accessibilityHint("Stored only on this Mac")
+
+                    if spotifyAccount.isConnected {
+                        Button("Disconnect") { spotifyAccount.disconnect() }
+                            .controlSize(.small)
+                    } else {
+                        Button(L10n.string(spotifyAccount.state == .authorizing ? "Waiting for Spotify" : "Connect")) {
+                            spotifyAccount.connect()
+                        }
+                        .controlSize(.small)
+                        .disabled(spotifyAccount.clientID.isEmpty || spotifyAccount.state == .authorizing)
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    Label(
+                        spotifyAccountStatus,
+                        systemImage: spotifyAccount.isConnected
+                            ? "checkmark.circle.fill"
+                            : "person.crop.circle.badge.questionmark"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(spotifyAccount.isConnected ? MenuMusicStyle.accent : .secondary)
+                    Spacer()
+                    Button("Spotify Developer Dashboard") {
+                        if let url = URL(string: "https://developer.spotify.com/dashboard") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                }
+
+                HStack(spacing: 6) {
+                    Text("Redirect URI")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(SpotifyAccountController.redirectURI)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                }
+
+                if let errorMessage = spotifyAccount.errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
+        }
+    }
+
+    private var spotifyAccountStatus: String {
+        switch spotifyAccount.state {
+        case .notConfigured: L10n.string("Client ID required")
+        case .disconnected: L10n.string("Not connected")
+        case .authorizing: L10n.string("Waiting for Spotify approval")
+        case .connected: L10n.string("Connected for Your Library")
         }
     }
 

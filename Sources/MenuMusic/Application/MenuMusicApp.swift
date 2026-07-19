@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let store: PlaybackStore
     let diagnostics: AppDiagnosticsController
     let localAutomation: LocalAutomationController
+    let spotifyAccount: SpotifyAccountController
     private var statusBarCoordinator: StatusBarCoordinator?
 
     #if UI_TEST_HOST
@@ -16,6 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     override init() {
         diagnostics = AppDiagnosticsController()
         #if UI_TEST_HOST
+        spotifyAccount = SpotifyAccountController(
+            defaults: UserDefaults(suiteName: "MenuMusicSpotifyUITest.\(UUID().uuidString)")!,
+            credentialStore: InMemorySpotifyCredentialStore()
+        )
         let processInfo = ProcessInfo.processInfo
         if let historyPath = processInfo.environment["MENUMUSIC_UI_TEST_HISTORY_FILE"] {
             store = PlaybackStore(
@@ -30,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store = PlaybackStore()
         }
         #else
+        spotifyAccount = SpotifyAccountController()
         store = PlaybackStore()
         #endif
         #if UI_TEST_HOST
@@ -51,7 +57,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let statusBarCoordinator = StatusBarCoordinator(
             store: store,
             diagnostics: diagnostics,
-            localAutomation: localAutomation
+            localAutomation: localAutomation,
+            spotifyAccount: spotifyAccount
         )
         self.statusBarCoordinator = statusBarCoordinator
         MenuMusicIntentBridge.shared.configurePresentation(
@@ -117,7 +124,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         store: store,
                         diagnostics: diagnostics,
                         launchAtLogin: LaunchAtLoginController(service: UITestLaunchAtLoginService()),
-                        localAutomation: localAutomation
+                        localAutomation: localAutomation,
+                        spotifyAccount: spotifyAccount
                     )
                 )
             } else {
@@ -134,6 +142,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             #endif
         }
     }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            Task { await spotifyAccount.handleCallback(url) }
+        }
+    }
 }
 
 #if UI_TEST_HOST
@@ -147,6 +161,14 @@ private final class UITestLaunchAtLoginService: LaunchAtLoginServicing {
 
     func openSettings() {}
 }
+
+private final class InMemorySpotifyCredentialStore: SpotifyCredentialStoring, @unchecked Sendable {
+    private var credential: SpotifyOAuthCredential?
+
+    func load() -> SpotifyOAuthCredential? { credential }
+    func save(_ credential: SpotifyOAuthCredential) { self.credential = credential }
+    func delete() { credential = nil }
+}
 #endif
 
 @main
@@ -158,7 +180,8 @@ struct MenuMusicApp: App {
             SettingsView(
                 store: appDelegate.store,
                 diagnostics: appDelegate.diagnostics,
-                localAutomation: appDelegate.localAutomation
+                localAutomation: appDelegate.localAutomation,
+                spotifyAccount: appDelegate.spotifyAccount
             )
         }
     }
