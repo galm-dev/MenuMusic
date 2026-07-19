@@ -3,9 +3,17 @@ import SwiftUI
 
 @MainActor
 final class SettingsWindowController: NSWindowController {
-    init(store: PlaybackStore, diagnostics: AppDiagnosticsController) {
+    init(
+        store: PlaybackStore,
+        diagnostics: AppDiagnosticsController,
+        localAutomation: LocalAutomationController
+    ) {
         let hostingController = NSHostingController(
-            rootView: SettingsView(store: store, diagnostics: diagnostics)
+            rootView: SettingsView(
+                store: store,
+                diagnostics: diagnostics,
+                localAutomation: localAutomation
+            )
         )
         hostingController.sizingOptions = []
 

@@ -6,6 +6,11 @@
 "Allow MenuMusic to control Spotify" = "Allow MenuMusic to control Spotify";
 "A local health check for Spotify, Automation, and your menu bar controls." = "A local health check for Spotify, Automation, and your menu bar controls.";
 "Automation" = "Automation";
+"Action" = "Action";
+"Active" = "Active";
+"Apply a reversible Spotify action on a schedule or from Shortcuts." = "Apply a reversible Spotify action on a schedule or from Shortcuts.";
+"Automation started" = "Automation started";
+"Could not start automation" = "Could not start automation";
 "Automation permission was denied." = "Automation permission was denied.";
 "Automation access is required to control Spotify." = "Automation access is required to control Spotify.";
 "Authorized" = "Authorized";
@@ -21,9 +26,11 @@
 "Copy Spotify Link" = "Copy Spotify Link";
 "Copy Title" = "Copy Title";
 "Denied" = "Denied";
+"Daily schedule" = "Daily schedule";
 "Diagnostics copied" = "Diagnostics copied";
 "Enable MenuMusic under System Settings → Menu Bar." = "Enable MenuMusic under System Settings → Menu Bar.";
 "Everything required for daily control is available." = "Everything required for daily control is available.";
+"End now" = "End now";
 "Expand player" = "Expand player";
 "Export" = "Export";
 "Export failed" = "Export failed";
@@ -39,6 +46,7 @@
 "Keyboard shortcuts: Space play or pause, arrows previous or next, H history, Command C copy, E resize, P pin" = "Keyboard shortcuts: Space play or pause, arrows previous or next, H history, Command C copy, E resize, P pin";
 "Launch at login: %@" = "Launch at login: %@";
 "Launch MenuMusic at login" = "Launch MenuMusic at login";
+"Lower Spotify volume" = "Lower Spotify volume";
 "Local Spotify control is authorized." = "Local Spotify control is authorized.";
 "Mac output" = "Mac output";
 "macOS requires approval before MenuMusic can launch automatically." = "macOS requires approval before MenuMusic can launch automatically.";
@@ -50,6 +58,7 @@
 "MenuMusic Playback History.json" = "MenuMusic Playback History.json";
 "MenuMusic Settings" = "MenuMusic Settings";
 "Missing" = "Missing";
+"Needs attention" = "Needs attention";
 "More options" = "More options";
 "Mouse & trackpad" = "Mouse & trackpad";
 "Next track" = "Next track";
@@ -69,6 +78,7 @@
 "Open Spotify to control playback from your menu bar." = "Open Spotify to control playback from your menu bar.";
 "Open Track in Spotify" = "Open Track in Spotify";
 "Pause" = "Pause";
+"Pause Spotify" = "Pause Spotify";
 "Period" = "Period";
 "Pick a track in Spotify to get started." = "Pick a track in Spotify to get started.";
 "Play" = "Play";
@@ -80,12 +90,16 @@
 "Previous track" = "Previous track";
 "Privacy Settings" = "Privacy Settings";
 "Ready" = "Ready";
+"Previous Spotify state restored" = "Previous Spotify state restored";
 "Ready to play" = "Ready to play";
 "Request Access" = "Request Access";
 "Request Again" = "Request Again";
 "Requires Approval" = "Requires Approval";
 "Retry" = "Retry";
 "Running" = "Running";
+"Restore pending" = "Restore pending";
+"Schedule" = "Schedule";
+"Scheduled" = "Scheduled";
 "Scroll adjusts Spotify volume; swipe or side buttons skip tracks." = "Scroll adjusts Spotify volume; swipe or side buttons skip tracks.";
 "Scroll: Spotify volume · Swipe: previous/next" = "Scroll: Spotify volume · Swipe: previous/next";
 "Search songs, artists, or albums" = "Search songs, artists, or albums";
@@ -111,6 +125,7 @@
 "Spotify link copied" = "Spotify link copied";
 "Spotify link unavailable" = "Spotify link unavailable";
 "Starts MenuMusic automatically after you sign in to this Mac" = "Starts MenuMusic automatically after you sign in to this Mac";
+"Start now" = "Start now";
 "Stored only on this Mac" = "Stored only on this Mac";
 "Support snapshot" = "Support snapshot";
 "The last command could not be completed." = "The last command could not be completed.";
@@ -120,11 +135,14 @@
 "This command could not be completed." = "This command could not be completed.";
 "Title copied" = "Title copied";
 "Today" = "Today";
+"Quiet mode" = "Quiet mode";
 "Track actions" = "Track actions";
 "Tracks appear here when Spotify starts playing them." = "Tracks appear here when Spotify starts playing them.";
 "Try another search or period." = "Try another search or period.";
 "Unavailable" = "Unavailable";
 "Unknown" = "Unknown";
+"Updating" = "Updating";
+"Use the Start/End Quiet Mode actions in Shortcuts workflows; the daily schedule runs locally on this Mac." = "Use the Start/End Quiet Mode actions in Shortcuts workflows; the daily schedule runs locally on this Mac.";
 "Use compact player" = "Use compact player";
 "Version %@ (%@) · %@" = "Version %@ (%@) · %@";
 "Visible" = "Visible";
@@ -164,5 +182,14 @@
 "There is no current Spotify track." = "There is no current Spotify track.";
 "Toggle Spotify playback from MenuMusic." = "Toggle Spotify playback from MenuMusic.";
 "Volume" = "Volume";
+"From" = "From";
+"Until" = "Until";
 
-"diagnostics.report" = "MenuMusic Diagnostics\nVersion: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomation: %@\nPlayback: %@\nMenu bar item: %@\nLaunch at login: %@\nInput controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe\nPrivacy: No account tokens, playback history, track titles, usernames, or file paths included";
+"Apply the local Spotify action configured in MenuMusic." = "Apply the local Spotify action configured in MenuMusic.";
+"End MenuMusic Quiet Mode" = "End MenuMusic Quiet Mode";
+"End MenuMusic quiet mode and safely restore Spotify when appropriate." = "End MenuMusic quiet mode and safely restore Spotify when appropriate.";
+"MenuMusic quiet mode ended." = "MenuMusic quiet mode ended.";
+"MenuMusic quiet mode started." = "MenuMusic quiet mode started.";
+"Start MenuMusic Quiet Mode" = "Start MenuMusic Quiet Mode";
+
+"diagnostics.report" = "MenuMusic Diagnostics\nVersion: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomation: %@\nPlayback: %@\nMenu bar item: %@\nLaunch at login: %@\nLocal automation: %@\nInput controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe\nPrivacy: No account tokens, playback history, track titles, usernames, or file paths included";

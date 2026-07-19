@@ -81,9 +81,32 @@ private actor IntentRecordingPlaybackProvider: PlaybackProvider {
     #expect(commands.isEmpty)
 }
 
+@Test @MainActor func intentBridgeRoutesQuietModeCommands() async {
+    let provider = IntentRecordingPlaybackProvider()
+    let suite = "MenuMusicQuietModeIntentTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defaults.set(AutomationPermission.authorized.rawValue, forKey: "automationPermission")
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let store = PlaybackStore(provider: provider, defaults: defaults, history: isolatedIntentHistoryStore())
+    let automation = LocalAutomationController(store: store, defaults: defaults, runsScheduler: false)
+    let bridge = MenuMusicIntentBridge()
+    bridge.configure(store: store, localAutomation: automation)
+
+    #expect(await bridge.startQuietMode() == .success)
+    #expect(automation.isActive)
+    await provider.setPhase(.paused)
+    #expect(await bridge.endQuietMode() == .success)
+    #expect(!automation.isActive)
+    #expect(await provider.recordedCommands() == [.playPause, .playPause])
+}
+
 private extension IntentRecordingPlaybackProvider {
     func setAvailability(_ value: PlayerAvailability) {
         availabilityValue = value
+    }
+
+    func setPhase(_ value: PlaybackPhase) {
+        snapshotValue.phase = value
     }
 }
 

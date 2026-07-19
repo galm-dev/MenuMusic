@@ -18,7 +18,11 @@ final class StatusBarCoordinator: NSObject {
     private var lastSpotifyVolumeCommitTimestamp = -Double.greatestFiniteMagnitude
     private var cancellables = Set<AnyCancellable>()
 
-    init(store: PlaybackStore, diagnostics: AppDiagnosticsController) {
+    init(
+        store: PlaybackStore,
+        diagnostics: AppDiagnosticsController,
+        localAutomation: LocalAutomationController
+    ) {
         self.store = store
         self.diagnostics = diagnostics
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -29,7 +33,11 @@ final class StatusBarCoordinator: NSObject {
             store: store,
             showHistory: { [weak historyController] in historyController?.show() }
         )
-        settingsController = SettingsWindowController(store: store, diagnostics: diagnostics)
+        settingsController = SettingsWindowController(
+            store: store,
+            diagnostics: diagnostics,
+            localAutomation: localAutomation
+        )
         super.init()
 
         diagnostics.configureMenuBarVisibilityProvider { [weak statusItem] in

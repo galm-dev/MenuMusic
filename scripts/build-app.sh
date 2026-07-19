@@ -33,7 +33,9 @@ for INTENT_TYPE in \
   SetSpotifyVolumeIntent \
   OpenMenuMusicPlayerIntent \
   OpenMenuMusicMiniPlayerIntent \
-  CopyCurrentSpotifyTrackIntent; do
+  CopyCurrentSpotifyTrackIntent \
+  StartMenuMusicQuietModeIntent \
+  EndMenuMusicQuietModeIntent; do
   grep -Fq "\"$INTENT_TYPE\"" "$APP_INTENTS_METADATA/extract.actionsdata"
   grep -aFq "$INTENT_TYPE" "$BIN_DIR/MenuMusic"
 done

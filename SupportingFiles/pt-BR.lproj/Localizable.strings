@@ -6,6 +6,11 @@
 "Allow MenuMusic to control Spotify" = "Permita que o MenuMusic controle o Spotify";
 "A local health check for Spotify, Automation, and your menu bar controls." = "Uma verificação local do Spotify, da Automação e dos controles da barra de menus.";
 "Automation" = "Automação";
+"Action" = "Ação";
+"Active" = "Ativo";
+"Apply a reversible Spotify action on a schedule or from Shortcuts." = "Aplique uma ação reversível no Spotify por horário ou pelo app Atalhos.";
+"Automation started" = "Automação iniciada";
+"Could not start automation" = "Não foi possível iniciar a automação";
 "Automation permission was denied." = "A permissão de Automação foi negada.";
 "Automation access is required to control Spotify." = "O acesso à Automação é necessário para controlar o Spotify.";
 "Authorized" = "Autorizado";
@@ -21,9 +26,11 @@
 "Copy Spotify Link" = "Copiar link do Spotify";
 "Copy Title" = "Copiar título";
 "Denied" = "Negado";
+"Daily schedule" = "Horário diário";
 "Diagnostics copied" = "Diagnóstico copiado";
 "Enable MenuMusic under System Settings → Menu Bar." = "Ative o MenuMusic em Ajustes do Sistema → Barra de Menus.";
 "Everything required for daily control is available." = "Tudo que é necessário para o controle diário está disponível.";
+"End now" = "Encerrar agora";
 "Expand player" = "Expandir player";
 "Export" = "Exportar";
 "Export failed" = "Falha ao exportar";
@@ -39,6 +46,7 @@
 "Keyboard shortcuts: Space play or pause, arrows previous or next, H history, Command C copy, E resize, P pin" = "Atalhos: Espaço reproduz ou pausa, setas mudam a faixa, H abre o histórico, Command C copia, E redimensiona e P fixa";
 "Launch at login: %@" = "Abrir ao iniciar sessão: %@";
 "Launch MenuMusic at login" = "Abrir o MenuMusic ao iniciar sessão";
+"Lower Spotify volume" = "Reduzir volume do Spotify";
 "Local Spotify control is authorized." = "O controle local do Spotify está autorizado.";
 "Mac output" = "Saída do Mac";
 "macOS requires approval before MenuMusic can launch automatically." = "O macOS exige aprovação antes que o MenuMusic possa abrir automaticamente.";
@@ -50,6 +58,7 @@
 "MenuMusic Playback History.json" = "Histórico de reprodução do MenuMusic.json";
 "MenuMusic Settings" = "Ajustes do MenuMusic";
 "Missing" = "Ausente";
+"Needs attention" = "Requer atenção";
 "More options" = "Mais opções";
 "Mouse & trackpad" = "Mouse e trackpad";
 "Next track" = "Próxima faixa";
@@ -69,6 +78,7 @@
 "Open Spotify to control playback from your menu bar." = "Abra o Spotify para controlar a reprodução pela barra de menus.";
 "Open Track in Spotify" = "Abrir faixa no Spotify";
 "Pause" = "Pausar";
+"Pause Spotify" = "Pausar Spotify";
 "Period" = "Período";
 "Pick a track in Spotify to get started." = "Escolha uma faixa no Spotify para começar.";
 "Play" = "Reproduzir";
@@ -80,12 +90,16 @@
 "Previous track" = "Faixa anterior";
 "Privacy Settings" = "Ajustes de Privacidade";
 "Ready" = "Pronto";
+"Previous Spotify state restored" = "Estado anterior do Spotify restaurado";
 "Ready to play" = "Pronto para tocar";
 "Request Access" = "Solicitar acesso";
 "Request Again" = "Solicitar novamente";
 "Requires Approval" = "Exige aprovação";
 "Retry" = "Tentar novamente";
 "Running" = "Em execução";
+"Restore pending" = "Restauração pendente";
+"Schedule" = "Horário";
+"Scheduled" = "Agendado";
 "Scroll adjusts Spotify volume; swipe or side buttons skip tracks." = "O scroll ajusta o volume do Spotify; o gesto lateral ou os botões laterais mudam de faixa.";
 "Scroll: Spotify volume · Swipe: previous/next" = "Scroll: volume do Spotify · Gesto lateral: anterior/próxima";
 "Search songs, artists, or albums" = "Buscar músicas, artistas ou álbuns";
@@ -111,6 +125,7 @@
 "Spotify link copied" = "Link do Spotify copiado";
 "Spotify link unavailable" = "Link do Spotify indisponível";
 "Starts MenuMusic automatically after you sign in to this Mac" = "Abre o MenuMusic automaticamente após iniciar a sessão neste Mac";
+"Start now" = "Iniciar agora";
 "Stored only on this Mac" = "Armazenado somente neste Mac";
 "Support snapshot" = "Resumo para suporte";
 "The last command could not be completed." = "O último comando não pôde ser concluído.";
@@ -120,11 +135,14 @@
 "This command could not be completed." = "Este comando não pôde ser concluído.";
 "Title copied" = "Título copiado";
 "Today" = "Hoje";
+"Quiet mode" = "Modo silencioso";
 "Track actions" = "Ações da faixa";
 "Tracks appear here when Spotify starts playing them." = "As faixas aparecem aqui quando começam a tocar no Spotify.";
 "Try another search or period." = "Tente outra busca ou período.";
 "Unavailable" = "Indisponível";
 "Unknown" = "Desconhecido";
+"Updating" = "Atualizando";
+"Use the Start/End Quiet Mode actions in Shortcuts workflows; the daily schedule runs locally on this Mac." = "Use as ações Iniciar/Encerrar Modo Silencioso em fluxos do Atalhos; o horário diário roda localmente neste Mac.";
 "Use compact player" = "Usar player compacto";
 "Version %@ (%@) · %@" = "Versão %@ (%@) · %@";
 "Visible" = "Visível";
@@ -164,5 +182,14 @@
 "There is no current Spotify track." = "Não há uma faixa atual no Spotify.";
 "Toggle Spotify playback from MenuMusic." = "Alternar a reprodução do Spotify pelo MenuMusic.";
 "Volume" = "Volume";
+"From" = "Das";
+"Until" = "Até";
 
-"diagnostics.report" = "Diagnóstico do MenuMusic\nVersão: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomação: %@\nReprodução: %@\nItem da barra de menus: %@\nAbrir ao iniciar sessão: %@\nControles: scroll do mouse, botões central/laterais, scroll do trackpad e gesto horizontal\nPrivacidade: nenhum token, histórico, título de faixa, nome de usuário ou caminho de arquivo incluído";
+"Apply the local Spotify action configured in MenuMusic." = "Aplicar a ação local do Spotify configurada no MenuMusic.";
+"End MenuMusic Quiet Mode" = "Encerrar modo silencioso do MenuMusic";
+"End MenuMusic quiet mode and safely restore Spotify when appropriate." = "Encerrar o modo silencioso e restaurar o Spotify com segurança quando apropriado.";
+"MenuMusic quiet mode ended." = "Modo silencioso do MenuMusic encerrado.";
+"MenuMusic quiet mode started." = "Modo silencioso do MenuMusic iniciado.";
+"Start MenuMusic Quiet Mode" = "Iniciar modo silencioso do MenuMusic";
+
+"diagnostics.report" = "Diagnóstico do MenuMusic\nVersão: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomação: %@\nReprodução: %@\nItem da barra de menus: %@\nAbrir ao iniciar sessão: %@\nAutomação local: %@\nControles: scroll do mouse, botões central/laterais, scroll do trackpad e gesto horizontal\nPrivacidade: nenhum token, histórico, título de faixa, nome de usuário ou caminho de arquivo incluído";

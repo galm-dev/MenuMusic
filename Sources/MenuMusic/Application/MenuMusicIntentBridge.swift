@@ -14,13 +14,15 @@ final class MenuMusicIntentBridge {
     static let shared = MenuMusicIntentBridge()
 
     private weak var store: PlaybackStore?
+    private weak var localAutomation: LocalAutomationController?
     private var presentPlayerAction: (() -> Void)?
     private var presentMiniPlayerAction: (() -> Void)?
 
     init() {}
 
-    func configure(store: PlaybackStore) {
+    func configure(store: PlaybackStore, localAutomation: LocalAutomationController? = nil) {
         self.store = store
+        self.localAutomation = localAutomation
     }
 
     func configurePresentation(
@@ -65,6 +67,16 @@ final class MenuMusicIntentBridge {
         guard store.snapshot.track != nil else { return .noTrack }
         store.copyCurrentTrack(.titleAndArtist)
         return .success
+    }
+
+    func startQuietMode() async -> IntentCommandOutcome {
+        guard let localAutomation else { return .failed }
+        return await localAutomation.setShortcutActive(true)
+    }
+
+    func endQuietMode() async -> IntentCommandOutcome {
+        guard let localAutomation else { return .failed }
+        return await localAutomation.setShortcutActive(false)
     }
 
     func presentPlayer() async -> IntentCommandOutcome {

@@ -102,6 +102,30 @@
       "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
       "title": {"alternatives": [], "key": "Copy Current Spotify Track"}, "typeSpecificMetadata": [],
       "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "StartMenuMusicQuietModeIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Apply the local Spotify action configured in MenuMusic."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.StartMenuMusicQuietModeIntent",
+      "identifier": "StartMenuMusicQuietModeIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic29StartMenuMusicQuietModeIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic29StartMenuMusicQuietModeIntentV",
+      "openAppWhenRun": false, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Start MenuMusic Quiet Mode"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "EndMenuMusicQuietModeIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "End MenuMusic quiet mode and safely restore Spotify when appropriate."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.EndMenuMusicQuietModeIntent",
+      "identifier": "EndMenuMusicQuietModeIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic27EndMenuMusicQuietModeIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic27EndMenuMusicQuietModeIntentV",
+      "openAppWhenRun": false, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "End MenuMusic Quiet Mode"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
     }
   },
   "assistantEntities": [], "assistantIntentNegativePhrases": [], "assistantIntents": [], "autoShortcuts": [],

@@ -5,6 +5,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store: PlaybackStore
     let diagnostics: AppDiagnosticsController
+    let localAutomation: LocalAutomationController
     private var statusBarCoordinator: StatusBarCoordinator?
 
     #if UI_TEST_HOST
@@ -31,20 +32,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #else
         store = PlaybackStore()
         #endif
+        #if UI_TEST_HOST
+        localAutomation = LocalAutomationController(
+            store: store,
+            defaults: UserDefaults(suiteName: "MenuMusicAutomationUITest.\(UUID().uuidString)")!,
+            runsScheduler: false
+        )
+        #else
+        localAutomation = LocalAutomationController(store: store)
+        #endif
         super.init()
-        MenuMusicIntentBridge.shared.configure(store: store)
+        MenuMusicIntentBridge.shared.configure(store: store, localAutomation: localAutomation)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isUITestHost = ProcessInfo.processInfo.arguments.contains("--ui-test")
         NSApplication.shared.setActivationPolicy(isUITestHost ? .regular : .accessory)
-        let statusBarCoordinator = StatusBarCoordinator(store: store, diagnostics: diagnostics)
+        let statusBarCoordinator = StatusBarCoordinator(
+            store: store,
+            diagnostics: diagnostics,
+            localAutomation: localAutomation
+        )
         self.statusBarCoordinator = statusBarCoordinator
         MenuMusicIntentBridge.shared.configurePresentation(
             presentPlayer: { [weak statusBarCoordinator] in statusBarCoordinator?.presentPlayer() },
             presentMiniPlayer: { [weak statusBarCoordinator] in statusBarCoordinator?.presentMiniPlayer() }
         )
         store.start()
+        localAutomation.start()
         if isUITestHost {
             NSApplication.shared.activate(ignoringOtherApps: true)
             #if UI_TEST_HOST
@@ -101,7 +116,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     SettingsView(
                         store: store,
                         diagnostics: diagnostics,
-                        launchAtLogin: LaunchAtLoginController(service: UITestLaunchAtLoginService())
+                        launchAtLogin: LaunchAtLoginController(service: UITestLaunchAtLoginService()),
+                        localAutomation: localAutomation
                     )
                 )
             } else {
@@ -139,7 +155,11 @@ struct MenuMusicApp: App {
 
     var body: some Scene {
         Settings {
-            SettingsView(store: appDelegate.store, diagnostics: appDelegate.diagnostics)
+            SettingsView(
+                store: appDelegate.store,
+                diagnostics: appDelegate.diagnostics,
+                localAutomation: appDelegate.localAutomation
+            )
         }
     }
 }

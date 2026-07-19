@@ -13,7 +13,8 @@ import Testing
         availability: .running,
         automationPermission: .authorized,
         playbackPhase: .playing,
-        launchAtLogin: .enabled
+        launchAtLogin: .enabled,
+        localAutomation: "Scheduled; Schedule: 22:00–07:00; Action: Pause Spotify"
     )
 
     #expect(report.contains("Version: 1.2.3 (42)"))
@@ -21,6 +22,7 @@ import Testing
     #expect(report.contains("Automation: Authorized"))
     #expect(report.contains("Menu bar item: Visible"))
     #expect(report.contains("Launch at login: On"))
+    #expect(report.contains("Local automation: Scheduled"))
     #expect(report.contains("No account tokens"))
 }
 

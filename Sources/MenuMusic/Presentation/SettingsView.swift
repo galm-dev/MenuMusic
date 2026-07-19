@@ -3,21 +3,29 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var store: PlaybackStore
     @ObservedObject var diagnostics: AppDiagnosticsController
+    @ObservedObject var localAutomation: LocalAutomationController
     @StateObject private var launchAtLogin: LaunchAtLoginController
 
-    init(store: PlaybackStore, diagnostics: AppDiagnosticsController) {
+    init(
+        store: PlaybackStore,
+        diagnostics: AppDiagnosticsController,
+        localAutomation: LocalAutomationController
+    ) {
         self.store = store
         self.diagnostics = diagnostics
+        self.localAutomation = localAutomation
         _launchAtLogin = StateObject(wrappedValue: LaunchAtLoginController())
     }
 
     init(
         store: PlaybackStore,
         diagnostics: AppDiagnosticsController,
-        launchAtLogin: LaunchAtLoginController
+        launchAtLogin: LaunchAtLoginController,
+        localAutomation: LocalAutomationController
     ) {
         self.store = store
         self.diagnostics = diagnostics
+        self.localAutomation = localAutomation
         _launchAtLogin = StateObject(wrappedValue: launchAtLogin)
     }
 
@@ -27,6 +35,7 @@ struct SettingsView: View {
                 header
                 readinessSection
                 preferencesSection
+                localAutomationSection
                 diagnosticsSection
             }
             .padding(24)
@@ -37,6 +46,117 @@ struct SettingsView: View {
         .onAppear {
             launchAtLogin.refresh()
             diagnostics.refresh()
+        }
+    }
+
+    private var localAutomationSection: some View {
+        SettingsCard(
+            title: "Quiet mode",
+            subtitle: "Apply a reversible Spotify action on a schedule or from Shortcuts."
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Toggle(
+                        "Daily schedule",
+                        isOn: Binding(
+                            get: { localAutomation.configuration.scheduleEnabled },
+                            set: { localAutomation.setScheduleEnabled($0) }
+                        )
+                    )
+
+                    Spacer()
+
+                    Text(localAutomation.statusLabel)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(localAutomation.isActive ? MenuMusicStyle.accent : .secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            (localAutomation.isActive ? MenuMusicStyle.accent : Color.secondary).opacity(0.12),
+                            in: Capsule()
+                        )
+                }
+
+                HStack(spacing: 16) {
+                    DatePicker(
+                        "From",
+                        selection: Binding(
+                            get: { localAutomation.date(for: localAutomation.configuration.startMinute) },
+                            set: { localAutomation.setStartDate($0) }
+                        ),
+                        displayedComponents: .hourAndMinute
+                    )
+                    DatePicker(
+                        "Until",
+                        selection: Binding(
+                            get: { localAutomation.date(for: localAutomation.configuration.endMinute) },
+                            set: { localAutomation.setEndDate($0) }
+                        ),
+                        displayedComponents: .hourAndMinute
+                    )
+                }
+                .disabled(!localAutomation.configuration.scheduleEnabled)
+
+                Divider()
+
+                Picker(
+                    "Action",
+                    selection: Binding(
+                        get: { localAutomation.configuration.action },
+                        set: { localAutomation.setAction($0) }
+                    )
+                ) {
+                    ForEach(LocalAutomationAction.allCases) { action in
+                        Text(action.label).tag(action)
+                    }
+                }
+                .disabled(localAutomation.isActive)
+
+                if localAutomation.configuration.action == .setSpotifyVolume {
+                    HStack {
+                        Text("Spotify volume")
+                        Slider(
+                            value: Binding(
+                                get: { Double(localAutomation.configuration.targetVolumePercent) },
+                                set: { localAutomation.setTargetVolumePercent(Int($0.rounded())) }
+                            ),
+                            in: 0...100,
+                            step: 1
+                        )
+                        .disabled(localAutomation.isActive)
+                        Text("\(localAutomation.configuration.targetVolumePercent)%")
+                            .font(.callout.monospacedDigit())
+                            .frame(width: 42, alignment: .trailing)
+                    }
+                }
+
+                HStack(alignment: .center, spacing: 12) {
+                    Button(localAutomation.shortcutActive ? "End now" : "Start now") {
+                        Task {
+                            _ = await localAutomation.setShortcutActive(!localAutomation.shortcutActive)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(localAutomation.isApplying)
+
+                    Text("Use the Start/End Quiet Mode actions in Shortcuts workflows; the daily schedule runs locally on this Mac.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let event = localAutomation.lastEvent {
+                    Label(event, systemImage: localAutomation.errorMessage == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(localAutomation.errorMessage == nil ? MenuMusicStyle.accent : .orange)
+                }
+
+                if let error = localAutomation.errorMessage {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 
@@ -168,7 +288,8 @@ struct SettingsView: View {
                             availability: store.availability,
                             automationPermission: store.permission,
                             playbackPhase: store.phase,
-                            launchAtLogin: launchAtLogin.status
+                            launchAtLogin: launchAtLogin.status,
+                            localAutomation: localAutomation.reportValue
                         )
                     } label: {
                         Label("Copy Diagnostics", systemImage: "doc.on.doc")

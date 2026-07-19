@@ -62,7 +62,8 @@ final class AppDiagnosticsController: ObservableObject {
         availability: PlayerAvailability,
         automationPermission: AutomationPermission,
         playbackPhase: PlaybackPhase,
-        launchAtLogin: LaunchAtLoginStatus
+        launchAtLogin: LaunchAtLoginStatus,
+        localAutomation: String = "Off"
     ) -> String {
         L10n.format(
             "diagnostics.report",
@@ -74,7 +75,8 @@ final class AppDiagnosticsController: ObservableObject {
             automationPermission.reportValue,
             playbackPhase.rawValue,
             menuBarVisibility.reportValue,
-            launchAtLogin.label
+            launchAtLogin.label,
+            localAutomation
         )
     }
 
@@ -82,14 +84,16 @@ final class AppDiagnosticsController: ObservableObject {
         availability: PlayerAvailability,
         automationPermission: AutomationPermission,
         playbackPhase: PlaybackPhase,
-        launchAtLogin: LaunchAtLoginStatus
+        launchAtLogin: LaunchAtLoginStatus,
+        localAutomation: String = "Off"
     ) {
         refresh()
         let value = report(
             availability: availability,
             automationPermission: automationPermission,
             playbackPhase: playbackPhase,
-            launchAtLogin: launchAtLogin
+            launchAtLogin: launchAtLogin,
+            localAutomation: localAutomation
         )
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
@@ -116,6 +120,7 @@ final class AppDiagnosticsController: ObservableObject {
     Playback: %@
     Menu bar item: %@
     Launch at login: %@
+    Local automation: %@
     Input controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe
     Privacy: No account tokens, playback history, track titles, usernames, or file paths included
     """

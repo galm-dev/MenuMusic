@@ -97,6 +97,30 @@ struct CopyCurrentSpotifyTrackIntent: AppIntent {
     }
 }
 
+struct StartMenuMusicQuietModeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Start MenuMusic Quiet Mode"
+    static let description = IntentDescription("Apply the local Spotify action configured in MenuMusic.")
+    static let openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let outcome = await MenuMusicIntentBridge.shared.startQuietMode()
+        return .result(dialog: MenuMusicIntentDialogs.dialog(for: outcome, success: "MenuMusic quiet mode started."))
+    }
+}
+
+struct EndMenuMusicQuietModeIntent: AppIntent {
+    static let title: LocalizedStringResource = "End MenuMusic Quiet Mode"
+    static let description = IntentDescription("End MenuMusic quiet mode and safely restore Spotify when appropriate.")
+    static let openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let outcome = await MenuMusicIntentBridge.shared.endQuietMode()
+        return .result(dialog: MenuMusicIntentDialogs.dialog(for: outcome, success: "MenuMusic quiet mode ended."))
+    }
+}
+
 private enum MenuMusicIntentDialogs {
     static func dialog(for outcome: IntentCommandOutcome, success: IntentDialog) -> IntentDialog {
         switch outcome {

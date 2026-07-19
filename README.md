@@ -17,6 +17,7 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 - setup diagnostics for Spotify availability, Automation, menu bar visibility, mouse/trackpad controls, app version, and a privacy-safe copyable report;
 - English and Brazilian Portuguese UI, VoiceOver metadata, keyboard paths, adaptive contrast, and Reduce Motion support;
 - native Shortcuts actions for play/pause, previous/next, Spotify volume, opening either player, and copying the current track;
+- opt-in quiet hours that pause Spotify or lower only its volume, restore the prior state conservatively, and can also be started or ended from Shortcuts;
 - adaptive polling and optimistic play/pause feedback;
 - empty, permission, and transient-error states.
 
@@ -25,6 +26,8 @@ The notch surface and Apple Music integration are intentionally excluded until t
 ## Shortcuts
 
 After MenuMusic is installed, its native actions are available in Apple's Shortcuts app under **MenuMusic**. Playback and volume actions require Spotify Desktop to be running and the Automation permission to have been granted once in MenuMusic. Opening the player or mini player does not require Spotify.
+
+The **Start MenuMusic Quiet Mode** and **End MenuMusic Quiet Mode** actions apply the behavior selected in MenuMusic Settings. Quiet mode restores playback or volume only when Spotify still matches the state MenuMusic applied, so a current state that was changed manually wins. The daily schedule runs entirely on the Mac and supports overnight ranges. A native macOS Focus Filter is intentionally not advertised yet: reliable background Focus execution requires a dedicated App Intents extension and shared app state, which this standalone SwiftPM bundle does not currently ship.
 
 macOS requires an app signature with a Team ID to execute App Intents. The default ad hoc development build exposes the action catalog but can't execute those actions. After Xcode has created an Apple Development identity, install an executable Shortcuts build with:
 
