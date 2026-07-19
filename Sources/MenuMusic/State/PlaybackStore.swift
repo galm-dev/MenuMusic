@@ -123,10 +123,19 @@ final class PlaybackStore: ObservableObject {
     }
 
     func setSpotifyVolume(_ value: Double) async {
+        guard !commandInFlight else { return }
         let oldVolume = snapshot.playerVolume
         snapshot.playerVolume = value
-        if !(await performCommand({ try await self.provider.setVolume(value) })) {
+        commandInFlight = true
+        playbackRevision &+= 1
+        defer { commandInFlight = false }
+
+        do {
+            try await provider.setVolume(value)
+            errorMessage = nil
+        } catch {
             snapshot.playerVolume = oldVolume
+            errorMessage = error.localizedDescription
         }
     }
 

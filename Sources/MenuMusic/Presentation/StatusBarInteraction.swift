@@ -24,6 +24,7 @@ enum StatusBarInteraction: Equatable, Sendable {
 
 enum StatusBarScroll {
     static let volumeStep = 0.01
+    static let linearMouseEventsPerStep = 27.0
     static let precisePointsPerStep = 10.0
     static let navigationThreshold = 40.0
 
@@ -37,20 +38,16 @@ struct StatusBarScrollAccumulator {
     private var preciseVerticalRemainder = 0.0
     private var horizontalDistance = 0.0
     private var didNavigate = false
-    private var didAdjustDiscreteWheel = false
 
     mutating func resetGesture() {
         preciseVerticalRemainder = 0
         horizontalDistance = 0
         didNavigate = false
-        didAdjustDiscreteWheel = false
     }
 
     mutating func spotifyVolumeDelta(verticalDelta: Double, isPrecise: Bool) -> Double {
         guard verticalDelta != 0 else { return 0 }
         if !isPrecise {
-            guard !didAdjustDiscreteWheel else { return 0 }
-            didAdjustDiscreteWheel = true
             return (verticalDelta > 0 ? 1 : -1) * StatusBarScroll.volumeStep
         }
 
@@ -58,6 +55,12 @@ struct StatusBarScrollAccumulator {
         let completedSteps = Int(preciseVerticalRemainder / StatusBarScroll.precisePointsPerStep)
         preciseVerticalRemainder -= Double(completedSteps) * StatusBarScroll.precisePointsPerStep
         return Double(completedSteps) * StatusBarScroll.volumeStep
+    }
+
+    func syntheticWheelVolumeDelta(verticalDelta: Double) -> Double {
+        guard verticalDelta != 0 else { return 0 }
+        let direction = verticalDelta > 0 ? 1.0 : -1.0
+        return direction * StatusBarScroll.volumeStep / StatusBarScroll.linearMouseEventsPerStep
     }
 
     mutating func navigationInteraction(horizontalDelta: Double) -> StatusBarInteraction? {

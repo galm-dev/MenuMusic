@@ -13,6 +13,7 @@ final class StatusBarCoordinator: NSObject {
     private let mouseCaptureView = StatusBarMouseCaptureView(frame: .zero)
     private var pendingSpotifyVolume: Double?
     private var spotifyVolumeCommitTask: Task<Void, Never>?
+    private var lastSpotifyVolumeCommitTimestamp = -Double.greatestFiniteMagnitude
     private var cancellables = Set<AnyCancellable>()
 
     init(store: PlaybackStore) {
@@ -144,20 +145,31 @@ final class StatusBarCoordinator: NSObject {
               store.snapshot.capabilities.canSetPlayerVolume else { return }
 
         let currentVolume = pendingSpotifyVolume ?? store.snapshot.playerVolume
-        pendingSpotifyVolume = min(max(currentVolume + delta, 0), 1)
+        let targetVolume = min(max(currentVolume + delta, 0), 1)
+        guard targetVolume != currentVolume else { return }
+        pendingSpotifyVolume = targetVolume
         if !popover.isShown, let button = statusItem.button, let pendingSpotifyVolume {
             volumeHUDController.show(volume: pendingSpotifyVolume, relativeTo: button)
         }
-        spotifyVolumeCommitTask?.cancel()
+        guard spotifyVolumeCommitTask == nil else { return }
         spotifyVolumeCommitTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(100))
-            } catch {
-                return
+            guard let self else { return }
+            while !Task.isCancelled, self.pendingSpotifyVolume != nil {
+                let elapsed = ProcessInfo.processInfo.systemUptime - self.lastSpotifyVolumeCommitTimestamp
+                let remainingDelay = 0.05 - elapsed
+                if remainingDelay > 0 {
+                    do {
+                        try await Task.sleep(for: .seconds(remainingDelay))
+                    } catch {
+                        break
+                    }
+                }
+                guard !Task.isCancelled, let latestTarget = self.pendingSpotifyVolume else { break }
+                self.pendingSpotifyVolume = nil
+                self.lastSpotifyVolumeCommitTimestamp = ProcessInfo.processInfo.systemUptime
+                await self.store.setSpotifyVolume(latestTarget)
             }
-            guard !Task.isCancelled, let self, let target = self.pendingSpotifyVolume else { return }
-            self.pendingSpotifyVolume = nil
-            await self.store.setSpotifyVolume(target)
+            self.spotifyVolumeCommitTask = nil
         }
     }
 
@@ -250,10 +262,21 @@ private final class StatusBarMouseCaptureView: NSView {
         // an active phase, which lets us preserve its proportional adjustment
         // while keeping a mouse detent at exactly one percent.
         let isTrackpadGesture = event.hasPreciseScrollingDeltas && !event.phase.isEmpty
-        let volumeDelta = scrollAccumulator.spotifyVolumeDelta(
-            verticalDelta: verticalDelta,
-            isPrecise: isTrackpadGesture
-        )
+        let cgEvent = event.cgEvent
+        let lineDelta = cgEvent?.getIntegerValueField(.scrollWheelEventDeltaAxis1) ?? 0
+        let isContinuous = cgEvent?.getIntegerValueField(.scrollWheelEventIsContinuous) ?? 0
+        let isSyntheticWheelBurst = event.hasPreciseScrollingDeltas
+            && event.phase.isEmpty
+            && lineDelta == 0
+            && isContinuous != 0
+        let volumeDelta = if isSyntheticWheelBurst {
+            scrollAccumulator.syntheticWheelVolumeDelta(verticalDelta: verticalDelta)
+        } else {
+            scrollAccumulator.spotifyVolumeDelta(
+                verticalDelta: verticalDelta,
+                isPrecise: isTrackpadGesture
+            )
+        }
         if volumeDelta != 0 {
             onScroll?(volumeDelta)
         }

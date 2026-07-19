@@ -16,21 +16,21 @@ import Testing
 @Test func capsMouseWheelEventAtOnePercent() {
     var accumulator = StatusBarScrollAccumulator()
     #expect(accumulator.spotifyVolumeDelta(verticalDelta: 1, isPrecise: false) == 0.01)
-    accumulator.resetGesture()
     #expect(accumulator.spotifyVolumeDelta(verticalDelta: -3, isPrecise: false) == -0.01)
-    accumulator.resetGesture()
     #expect(accumulator.spotifyVolumeDelta(verticalDelta: 70, isPrecise: false) == 0.01)
 }
 
-@Test func capsSyntheticMouseWheelBurstAtOnePercent() {
-    var accumulator = StatusBarScrollAccumulator()
+@Test func collapsesLinearMouseDecayBurstIntoOnePercent() {
+    let accumulator = StatusBarScrollAccumulator()
+    let capturedDeltas = [7.0, 7, 7, 7, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]
     var total = 0.0
 
-    for _ in 0..<27 {
-        total += accumulator.spotifyVolumeDelta(verticalDelta: 1, isPrecise: false)
+    for delta in capturedDeltas {
+        total += accumulator.syntheticWheelVolumeDelta(verticalDelta: delta)
     }
 
-    #expect(total == StatusBarScroll.volumeStep)
+    #expect(abs(total - StatusBarScroll.volumeStep) < 0.000_000_1)
+    #expect(accumulator.syntheticWheelVolumeDelta(verticalDelta: -7) == -StatusBarScroll.volumeStep / 27)
 }
 
 @Test func accumulatesTrackpadScrollIntoOnePercentSteps() {
