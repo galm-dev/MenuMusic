@@ -148,8 +148,12 @@ final class StatusBarCoordinator: NSObject {
         let targetVolume = min(max(currentVolume + delta, 0), 1)
         guard targetVolume != currentVolume else { return }
         pendingSpotifyVolume = targetVolume
-        if !popover.isShown, let button = statusItem.button, let pendingSpotifyVolume {
-            volumeHUDController.show(volume: pendingSpotifyVolume, relativeTo: button)
+        if !popover.isShown, let button = statusItem.button {
+            let displayVolume = StatusBarScroll.optimisticDisplayVolume(
+                target: targetVolume,
+                delta: delta
+            )
+            volumeHUDController.show(volume: displayVolume, relativeTo: button)
         }
         guard spotifyVolumeCommitTask == nil else { return }
         spotifyVolumeCommitTask = Task { [weak self] in

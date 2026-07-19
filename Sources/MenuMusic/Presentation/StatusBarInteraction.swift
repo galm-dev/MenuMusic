@@ -28,6 +28,15 @@ enum StatusBarScroll {
     static let precisePointsPerStep = 10.0
     static let navigationThreshold = 40.0
 
+    static func optimisticDisplayVolume(target: Double, delta: Double) -> Double {
+        let percent = min(max(target, 0), 1) * 100
+        let epsilon = 0.000_000_1
+        let optimisticPercent = delta > 0
+            ? ceil(percent - epsilon)
+            : floor(percent + epsilon)
+        return min(max(optimisticPercent, 0), 100) / 100
+    }
+
     static func navigationInteraction(forSwipeDeltaX delta: Double) -> StatusBarInteraction? {
         guard delta != 0 else { return nil }
         return delta < 0 ? .previous : .next

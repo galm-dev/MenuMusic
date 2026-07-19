@@ -33,6 +33,16 @@ import Testing
     #expect(accumulator.syntheticWheelVolumeDelta(verticalDelta: -7) == -StatusBarScroll.volumeStep / 27)
 }
 
+@Test func presentsFractionalLinearMouseInputOptimistically() {
+    let fraction = StatusBarScroll.volumeStep / StatusBarScroll.linearMouseEventsPerStep
+
+    #expect(StatusBarScroll.optimisticDisplayVolume(target: fraction, delta: fraction) == 0.01)
+    #expect(StatusBarScroll.optimisticDisplayVolume(target: 0.01, delta: fraction) == 0.01)
+    #expect(StatusBarScroll.optimisticDisplayVolume(target: 0.01 + fraction, delta: fraction) == 0.02)
+    #expect(StatusBarScroll.optimisticDisplayVolume(target: 1 - fraction, delta: -fraction) == 0.99)
+    #expect(StatusBarScroll.optimisticDisplayVolume(target: 0.99, delta: -fraction) == 0.99)
+}
+
 @Test func accumulatesTrackpadScrollIntoOnePercentSteps() {
     var accumulator = StatusBarScrollAccumulator()
     #expect(accumulator.spotifyVolumeDelta(verticalDelta: 4, isPrecise: true) == 0)
