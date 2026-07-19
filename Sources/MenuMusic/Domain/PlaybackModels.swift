@@ -45,6 +45,96 @@ struct Track: Sendable, Equatable {
     var album: String
     var duration: TimeInterval
     var artworkURL: URL?
+    var spotifyURI: String?
+    var spotifyURL: URL?
+
+    var preferredSpotifyURL: URL? {
+        spotifyURI.flatMap(URL.init(string:)) ?? spotifyURL
+    }
+}
+
+struct SpotifyItemReference: Sendable, Equatable {
+    let uri: String
+    let webURL: URL
+
+    init?(rawValue: String) {
+        let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return nil }
+
+        if value.hasPrefix("spotify:") {
+            let components = value.split(separator: ":", omittingEmptySubsequences: false)
+            guard components.count == 3,
+                  components[0] == "spotify",
+                  !components[1].isEmpty,
+                  !components[2].isEmpty,
+                  let webURL = URL(string: "https://open.spotify.com/\(components[1])/\(components[2])") else {
+                return nil
+            }
+            uri = value
+            self.webURL = webURL
+            return
+        }
+
+        guard let url = URL(string: value),
+              url.scheme == "https",
+              url.host == "open.spotify.com" else { return nil }
+        let components = url.pathComponents.filter { $0 != "/" }
+        guard let itemIndex = components.firstIndex(where: { $0 == "track" || $0 == "episode" }),
+              components.indices.contains(itemIndex + 1) else { return nil }
+        let itemType = components[itemIndex]
+        let itemID = components[itemIndex + 1]
+        guard !itemID.isEmpty,
+              let webURL = URL(string: "https://open.spotify.com/\(itemType)/\(itemID)") else { return nil }
+        uri = "spotify:\(itemType):\(itemID)"
+        self.webURL = webURL
+    }
+}
+
+enum TrackCopyField: String, CaseIterable, Identifiable, Sendable {
+    case title
+    case artist
+    case titleAndArtist
+    case album
+    case link
+
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .title: "Copy Title"
+        case .artist: "Copy Artist"
+        case .titleAndArtist: "Copy Song & Artist"
+        case .album: "Copy Album"
+        case .link: "Copy Spotify Link"
+        }
+    }
+
+    var confirmation: String {
+        switch self {
+        case .title: "Title copied"
+        case .artist: "Artist copied"
+        case .titleAndArtist: "Song and artist copied"
+        case .album: "Album copied"
+        case .link: "Spotify link copied"
+        }
+    }
+
+    func value(for track: Track) -> String? {
+        let value = switch self {
+        case .title:
+            track.title
+        case .artist:
+            track.artist
+        case .titleAndArtist:
+            track.artist.isEmpty ? track.title : "\(track.title) — \(track.artist)"
+        case .album:
+            track.album
+        case .link:
+            track.spotifyURL?.absoluteString ?? track.spotifyURI ?? ""
+        }
+        let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedValue.isEmpty ? nil : trimmedValue
+    }
 }
 
 struct PlaybackSnapshot: Sendable, Equatable {

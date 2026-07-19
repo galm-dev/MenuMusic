@@ -20,26 +20,33 @@ actor SpotifyPlaybackProvider: PlaybackProvider {
             tell application id "com.spotify.client"
                 set playbackState to player state as string
                 if playbackState is "stopped" then
-                    return {playbackState, "", "", "", 0, 0, sound volume, ""}
+                    return {playbackState, "", "", "", 0, 0, sound volume, "", ""}
                 end if
                 set currentItem to current track
-                return {playbackState, name of currentItem, artist of currentItem, album of currentItem, duration of currentItem, player position, sound volume, artwork url of currentItem}
+                set spotifyReference to ""
+                try
+                    set spotifyReference to spotify url of currentItem
+                end try
+                return {playbackState, name of currentItem, artist of currentItem, album of currentItem, duration of currentItem, player position, sound volume, artwork url of currentItem, spotifyReference}
             end tell
             """)
 
-        guard result.numberOfItems >= 8 else { throw PlaybackProviderError.malformedResponse }
+        guard result.numberOfItems >= 9 else { throw PlaybackProviderError.malformedResponse }
         let state = string(at: 1, in: result)
         if state == "stopped" { return .idle }
 
         // Spotify's AppleScript dictionary reports track duration in milliseconds,
         // while player position is expressed in seconds.
         let duration = number(at: 5, in: result) / 1_000
+        let spotifyReference = SpotifyItemReference(rawValue: string(at: 9, in: result))
         let track = Track(
             title: string(at: 2, in: result),
             artist: string(at: 3, in: result),
             album: string(at: 4, in: result),
             duration: duration,
-            artworkURL: URL(string: string(at: 8, in: result)).flatMap { $0.scheme == "https" ? $0 : nil }
+            artworkURL: URL(string: string(at: 8, in: result)).flatMap { $0.scheme == "https" ? $0 : nil },
+            spotifyURI: spotifyReference?.uri,
+            spotifyURL: spotifyReference?.webURL
         )
 
         return PlaybackSnapshot(

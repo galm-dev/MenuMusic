@@ -6,6 +6,7 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 
 - menu bar popover with track, artist, album, artwork, progress, and seek;
 - play/pause, previous, and next;
+- track actions to open the current item in Spotify or copy its title, artist, album, combined credit, and Spotify link;
 - direct menu bar controls: middle click toggles playback, button 4 goes back, button 5 skips forward, vertical mouse or trackpad scrolling adjusts Spotify volume by 1% per line, and a horizontal two-finger swipe goes to the previous or next track;
 - compact Spotify volume HUD anchored below the menu bar item while scrolling;
 - clearly separated Spotify and Mac output volumes;
@@ -44,6 +45,8 @@ For visual automation, build the debug-only window host and launch it directly:
 UI_TEST_HOST=1 ./scripts/build-app.sh debug
 ./dist/MenuMusic.app/Contents/MacOS/MenuMusic --ui-test
 ```
+
+Use `--ui-test --ui-test-mini` to host the compact mini player instead.
 
 `UI_TEST_HOST` is compile-time-only and is absent from normal debug and release bundles.
 

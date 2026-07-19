@@ -9,6 +9,7 @@ final class PlaybackStore: ObservableObject {
     @Published private(set) var systemAudio: SystemAudioSnapshot = .unavailable
     @Published private(set) var permission: AutomationPermission
     @Published private(set) var errorMessage: String?
+    @Published private(set) var trackActionFeedback: String?
     @Published var preferredVolumeTarget: PreferredVolumeTarget {
         didSet { defaults.set(preferredVolumeTarget.rawValue, forKey: Keys.preferredVolumeTarget) }
     }
@@ -19,6 +20,7 @@ final class PlaybackStore: ObservableObject {
     private var pollingTask: Task<Void, Never>?
     private var commandInFlight = false
     private var playbackRevision = 0
+    private var feedbackTask: Task<Void, Never>?
 
     init(
         provider: any PlaybackProvider = SpotifyPlaybackProvider(),
@@ -32,7 +34,10 @@ final class PlaybackStore: ObservableObject {
         preferredVolumeTarget = PreferredVolumeTarget(rawValue: defaults.string(forKey: Keys.preferredVolumeTarget) ?? "") ?? .spotify
     }
 
-    deinit { pollingTask?.cancel() }
+    deinit {
+        pollingTask?.cancel()
+        feedbackTask?.cancel()
+    }
 
     var menuBarTitle: String {
         guard phase == .playing || phase == .paused else { return "" }
@@ -163,6 +168,29 @@ final class PlaybackStore: ObservableObject {
         }
     }
 
+    func openCurrentTrack() {
+        guard let url = snapshot.track?.preferredSpotifyURL else {
+            showTrackActionFeedback("Spotify link unavailable")
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
+    func copyCurrentTrack(_ field: TrackCopyField) {
+        guard let track = snapshot.track,
+              let value = field.value(for: track) else {
+            showTrackActionFeedback(field == .link ? "Spotify link unavailable" : "Nothing to copy")
+            return
+        }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        guard pasteboard.setString(value, forType: .string) else {
+            showTrackActionFeedback("Copy failed")
+            return
+        }
+        showTrackActionFeedback(field.confirmation)
+    }
+
     func openAutomationSettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") else { return }
         NSWorkspace.shared.open(url)
@@ -234,6 +262,16 @@ final class PlaybackStore: ObservableObject {
     private func setPermission(_ value: AutomationPermission) {
         permission = value
         defaults.set(value.rawValue, forKey: Keys.automationPermission)
+    }
+
+    private func showTrackActionFeedback(_ message: String) {
+        feedbackTask?.cancel()
+        trackActionFeedback = message
+        feedbackTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.4))
+            guard !Task.isCancelled else { return }
+            self?.trackActionFeedback = nil
+        }
     }
 
     private enum Keys {

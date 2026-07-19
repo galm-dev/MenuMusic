@@ -34,6 +34,14 @@ struct PlaybackPopoverView: View {
         .frame(width: MenuMusicStyle.popoverWidth)
         .background(MenuMusicSurface())
         .fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .topTrailing) {
+            if let feedback = store.trackActionFeedback {
+                TrackActionFeedbackView(message: feedback)
+                    .padding(12)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: store.trackActionFeedback)
         .task { store.start() }
     }
 
@@ -177,6 +185,9 @@ struct PlaybackPopoverView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            TrackActionsMenu(store: store)
+                .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(height: MenuMusicStyle.artworkSize)
     }
