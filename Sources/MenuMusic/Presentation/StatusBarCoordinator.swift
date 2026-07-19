@@ -28,8 +28,8 @@ final class StatusBarCoordinator: NSObject {
         self.store = store
         self.diagnostics = diagnostics
         self.spotifyAccount = spotifyAccount
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.autosaveName = "MenuMusicStatusItem"
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.autosaveName = "MenuMusicStatusItemV2"
         let historyController = PlaybackHistoryWindowController(store: store)
         self.historyController = historyController
         miniPlayerController = MiniPlayerWindowController(
@@ -58,6 +58,8 @@ final class StatusBarCoordinator: NSObject {
         statusItem.isVisible = true
         button.imagePosition = .imageLeading
         button.imageScaling = .scaleProportionallyDown
+        button.target = self
+        button.action = #selector(togglePopoverFromStatusItem(_:))
         mouseCaptureView.frame = button.bounds
         mouseCaptureView.autoresizingMask = [.width, .height]
         mouseCaptureView.onMouseButton = { [weak self, weak button] buttonNumber in
@@ -107,16 +109,7 @@ final class StatusBarCoordinator: NSObject {
             accessibilityDescription: L10n.string(isPlaying ? "Spotify is playing" : "Spotify playback")
         )
         button.image?.isTemplate = true
-        let title = switch phase {
-        case .playing, .paused:
-            snapshot.track.map { track in
-                let prefix = String(track.title.prefix(28))
-                return " \(prefix)\(track.title.count > 28 ? "…" : "")"
-            } ?? " MenuMusic"
-        default:
-            " MenuMusic"
-        }
-        button.title = title
+        button.title = ""
         button.toolTip = statusItemTooltip(phase: phase, snapshot: snapshot)
         mouseCaptureView.toolTip = button.toolTip
     }
@@ -209,6 +202,10 @@ final class StatusBarCoordinator: NSObject {
         } else {
             showPopover(from: button)
         }
+    }
+
+    @objc private func togglePopoverFromStatusItem(_ button: NSStatusBarButton) {
+        togglePopover(from: button)
     }
 
     private func showPopover(from button: NSStatusBarButton) {
