@@ -14,6 +14,7 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 - explicit Spotify Automation onboarding;
 - floating mini player with compact/expanded modes, always-on-top pinning, remembered position/size, keyboard controls, sharing, and history access;
 - native Launch at Login control with approval status in Settings;
+- setup diagnostics for Spotify availability, Automation, menu bar visibility, mouse/trackpad controls, app version, and a privacy-safe copyable report;
 - adaptive polling and optimistic play/pause feedback;
 - empty, permission, and transient-error states.
 

@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 final class StatusBarCoordinator: NSObject {
     private let store: PlaybackStore
+    private let diagnostics: AppDiagnosticsController
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
     private let miniPlayerController: MiniPlayerWindowController
@@ -17,8 +18,9 @@ final class StatusBarCoordinator: NSObject {
     private var lastSpotifyVolumeCommitTimestamp = -Double.greatestFiniteMagnitude
     private var cancellables = Set<AnyCancellable>()
 
-    init(store: PlaybackStore) {
+    init(store: PlaybackStore, diagnostics: AppDiagnosticsController) {
         self.store = store
+        self.diagnostics = diagnostics
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "MenuMusicStatusItem"
         let historyController = PlaybackHistoryWindowController(store: store)
@@ -27,9 +29,12 @@ final class StatusBarCoordinator: NSObject {
             store: store,
             showHistory: { [weak historyController] in historyController?.show() }
         )
-        settingsController = SettingsWindowController(store: store)
+        settingsController = SettingsWindowController(store: store, diagnostics: diagnostics)
         super.init()
 
+        diagnostics.configureMenuBarVisibilityProvider { [weak statusItem] in
+            statusItem?.isVisible == true && statusItem?.button != nil
+        }
         configureStatusItem()
         configurePopover()
         observePlayback()

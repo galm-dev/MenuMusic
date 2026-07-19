@@ -3,12 +3,14 @@ import SwiftUI
 
 @MainActor
 final class SettingsWindowController: NSWindowController {
-    init(store: PlaybackStore) {
-        let hostingController = NSHostingController(rootView: SettingsView(store: store))
+    init(store: PlaybackStore, diagnostics: AppDiagnosticsController) {
+        let hostingController = NSHostingController(
+            rootView: SettingsView(store: store, diagnostics: diagnostics)
+        )
         hostingController.sizingOptions = []
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 440, height: 260),
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 620),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -16,7 +18,7 @@ final class SettingsWindowController: NSWindowController {
         window.title = "MenuMusic Settings"
         window.isReleasedWhenClosed = false
         window.contentViewController = hostingController
-        window.setContentSize(NSSize(width: 440, height: 260))
+        window.setContentSize(NSSize(width: 560, height: 620))
 
         super.init(window: window)
     }

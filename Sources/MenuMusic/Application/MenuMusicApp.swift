@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store: PlaybackStore
+    let diagnostics: AppDiagnosticsController
     private var statusBarCoordinator: StatusBarCoordinator?
 
     #if UI_TEST_HOST
@@ -12,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     override init() {
+        diagnostics = AppDiagnosticsController()
         #if UI_TEST_HOST
         let processInfo = ProcessInfo.processInfo
         if let historyPath = processInfo.environment["MENUMUSIC_UI_TEST_HISTORY_FILE"] {
@@ -35,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isUITestHost = ProcessInfo.processInfo.arguments.contains("--ui-test")
         NSApplication.shared.setActivationPolicy(isUITestHost ? .regular : .accessory)
-        statusBarCoordinator = StatusBarCoordinator(store: store)
+        statusBarCoordinator = StatusBarCoordinator(store: store, diagnostics: diagnostics)
         store.start()
         if isUITestHost {
             NSApplication.shared.activate(ignoringOtherApps: true)
@@ -68,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let contentSize = if showsHistory {
                 NSSize(width: 560, height: 560)
             } else if showsSettings {
-                NSSize(width: 480, height: 360)
+                NSSize(width: 580, height: 680)
             } else {
                 NSSize(width: 360, height: 500)
             }
@@ -92,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AnyView(
                     SettingsView(
                         store: store,
+                        diagnostics: diagnostics,
                         launchAtLogin: LaunchAtLoginController(service: UITestLaunchAtLoginService())
                     )
                 )
@@ -130,7 +133,7 @@ struct MenuMusicApp: App {
 
     var body: some Scene {
         Settings {
-            SettingsView(store: appDelegate.store)
+            SettingsView(store: appDelegate.store, diagnostics: appDelegate.diagnostics)
         }
     }
 }

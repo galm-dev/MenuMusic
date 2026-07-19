@@ -10,6 +10,7 @@ enum PlaybackPhase: String, Sendable, Equatable {
 }
 
 enum PlayerAvailability: Sendable, Equatable {
+    case unknown
     case notInstalled
     case notRunning
     case running

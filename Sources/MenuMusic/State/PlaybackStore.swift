@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class PlaybackStore: ObservableObject {
     @Published private(set) var phase: PlaybackPhase = .unavailable
+    @Published private(set) var availability: PlayerAvailability = .unknown
     @Published private(set) var snapshot: PlaybackSnapshot = .idle
     @Published private(set) var systemAudio: SystemAudioSnapshot = .unavailable
     @Published private(set) var permission: AutomationPermission
@@ -70,6 +71,7 @@ final class PlaybackStore: ObservableObject {
         systemAudio = await audioService.snapshot()
         guard !commandInFlight else { return }
         let availability = await provider.availability()
+        self.availability = availability
         guard !commandInFlight else { return }
         guard availability == .running else {
             phase = .unavailable
