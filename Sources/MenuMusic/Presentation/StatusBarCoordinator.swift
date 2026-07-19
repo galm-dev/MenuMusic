@@ -53,14 +53,15 @@ final class StatusBarCoordinator: NSObject {
     private func configurePopover() {
         popover.behavior = .transient
         popover.animates = true
-        popover.contentSize = NSSize(width: 360, height: 460)
-        popover.contentViewController = NSHostingController(
+        let hostingController = NSHostingController(
             rootView: PlaybackPopoverView(
                 store: store,
                 showMiniPlayer: { [weak miniPlayerController] in miniPlayerController?.toggle() },
                 showSettings: { [weak settingsController] in settingsController?.show() }
             )
         )
+        hostingController.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hostingController
     }
 
     private func observePlayback() {

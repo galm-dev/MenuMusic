@@ -8,7 +8,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
         hostingController.sizingOptions = []
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 112),
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 110),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -19,7 +19,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         window.contentViewController = hostingController
-        window.setContentSize(NSSize(width: 320, height: 112))
+        window.setContentSize(NSSize(width: 320, height: 110))
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
 

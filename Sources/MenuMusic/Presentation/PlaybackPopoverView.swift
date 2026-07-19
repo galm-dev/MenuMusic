@@ -5,6 +5,7 @@ struct PlaybackPopoverView: View {
     @ObservedObject var store: PlaybackStore
     var showMiniPlayer: () -> Void = {}
     var showSettings: () -> Void = {}
+
     @State private var seeking = false
     @State private var draftPosition = 0.0
     @State private var seekGeneration = 0
@@ -14,178 +15,236 @@ struct PlaybackPopoverView: View {
     var body: some View {
         Group {
             switch store.phase {
-            case .unavailable: unavailableView
-            case .permissionRequired: permissionView
-            case .transientError: errorView
-            case .idle: emptyView
-            case .paused, .playing: playerView
+            case .unavailable:
+                unavailableView
+            case .permissionRequired:
+                permissionView
+            case .transientError:
+                if store.snapshot.track == nil {
+                    errorState
+                } else {
+                    playbackView(showingError: true)
+                }
+            case .idle:
+                playbackView(showingError: false)
+            case .paused, .playing:
+                playbackView(showingError: false)
             }
         }
-        .padding(18)
-        .frame(width: 360)
+        .frame(width: MenuMusicStyle.popoverWidth)
+        .background(MenuMusicSurface())
+        .fixedSize(horizontal: false, vertical: true)
         .task { store.start() }
     }
 
     private var unavailableView: some View {
         emptyState(
-            symbol: "music.note",
-            title: "Spotify is not running",
-            detail: store.errorMessage ?? "Open Spotify, then return here to connect.",
+            symbol: "waveform.slash",
+            title: "Spotify isn't running",
+            detail: store.errorMessage ?? "Open Spotify to control playback from your menu bar.",
             actionTitle: "Open Spotify",
             action: store.openSpotify
         )
     }
 
     private var permissionView: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "lock.shield")
-                .font(.system(size: 34))
-                .foregroundStyle(.green)
-            Text("Control Spotify locally")
-                .font(.headline)
-            Text("MenuMusic only needs Automation access to read playback and send controls. No account, analytics, microphone, or screen access.")
-                .font(.callout)
+        VStack(spacing: 0) {
+            stateSymbol("lock.shield")
+                .padding(.bottom, 14)
+
+            Text("Allow MenuMusic to control Spotify")
+                .font(.system(size: 14, weight: .semibold))
+                .multilineTextAlignment(.center)
+
+            Text("macOS will ask once for Automation access to Spotify — nothing else. Everything stays on this Mac.")
+                .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button(store.permission == .denied ? "Request Access Again" : "Request Access") {
-                Task { await store.requestAccess() }
+                .lineSpacing(2)
+                .padding(.top, 7)
+                .padding(.horizontal, 18)
+
+            HStack(spacing: 9) {
+                Button(store.permission == .denied ? "Request Again" : "Request Access") {
+                    Task { await store.requestAccess() }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(MenuMusicStyle.accent)
+
+                if store.permission == .denied {
+                    Button("Privacy Settings") { store.openAutomationSettings() }
+                        .buttonStyle(.bordered)
+                }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.green)
-            if store.permission == .denied {
-                Button("Open System Settings") { store.openAutomationSettings() }
-                    .buttonStyle(.link)
-            }
+            .padding(.top, 16)
         }
-        .padding(.vertical, 12)
+        .padding(.horizontal, 28)
+        .padding(.vertical, 28)
     }
 
-    private var errorView: some View {
+    private var errorState: some View {
         emptyState(
-            symbol: "exclamationmark.arrow.triangle.2.circlepath",
-            title: "Spotify is not responding",
+            symbol: "arrow.triangle.2.circlepath",
+            title: "Spotify isn't responding",
             detail: store.errorMessage ?? "The last command could not be completed.",
             actionTitle: "Retry",
             action: { Task { await store.refresh() } }
         )
     }
 
-    private var emptyView: some View {
-        emptyState(
-            symbol: "music.note.list",
-            title: "Nothing playing",
-            detail: "Start something in Spotify and it will appear here.",
-            actionTitle: "Open Spotify",
-            action: store.openSpotify
-        )
-    }
+    private func playbackView(showingError: Bool) -> some View {
+        let hasTrack = store.snapshot.track != nil
+        let hasInlineError = showingError || store.errorMessage != nil
 
-    private var playerView: some View {
-        VStack(spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                ArtworkView(url: store.snapshot.track?.artworkURL, size: 86)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(store.snapshot.track?.title ?? "Unknown track")
-                        .font(.headline)
-                        .lineLimit(2)
-                    Text(store.snapshot.track?.artist ?? "Unknown artist")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    Text(store.snapshot.track?.album ?? "")
-                        .font(.caption)
+        return VStack(spacing: 0) {
+            nowPlayingHero(hasTrack: hasTrack)
+                .padding(.horizontal, MenuMusicStyle.contentInset)
+                .padding(.top, MenuMusicStyle.contentInset)
+
+            progressView(hasTrack: hasTrack)
+                .padding(.horizontal, MenuMusicStyle.contentInset)
+                .padding(.top, 16)
+
+            PlaybackControls(
+                store: store,
+                enabled: hasTrack && !showingError
+            )
+            .padding(.top, 8)
+            .padding(.bottom, hasInlineError ? 10 : 14)
+
+            if hasInlineError {
+                inlineErrorBanner
+                    .padding(.horizontal, MenuMusicStyle.contentInset)
+                    .padding(.bottom, 14)
+            }
+
+            QuietDivider()
+
+            VStack(spacing: 0) {
+                volumeRow(
+                    label: "Spotify",
+                    symbol: "waveform",
+                    value: store.snapshot.playerVolume,
+                    draft: $draftSpotifyVolume,
+                    enabled: store.snapshot.capabilities.canSetPlayerVolume,
+                    commit: store.setSpotifyVolume
+                )
+                volumeRow(
+                    label: store.systemAudio.deviceName,
+                    symbol: systemAudioSymbol,
+                    value: store.systemAudio.volume,
+                    draft: $draftSystemVolume,
+                    enabled: store.systemAudio.canSetVolume,
+                    commit: store.setSystemVolume
+                )
+                if !store.systemAudio.canSetVolume {
+                    Text("Volume is controlled by this output device.")
+                        .font(.system(size: 10.5))
                         .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 105)
+                        .padding(.bottom, 5)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.horizontal, MenuMusicStyle.contentInset)
+            .padding(.vertical, 9)
 
-            progressView
-            PlaybackControls(store: store)
-            Divider()
-            volumeRow(
-                label: "Spotify",
-                value: store.snapshot.playerVolume,
-                draft: $draftSpotifyVolume,
-                enabled: store.snapshot.capabilities.canSetPlayerVolume,
-                commit: store.setSpotifyVolume
-            )
-            volumeRow(
-                label: store.systemAudio.deviceName,
-                value: store.systemAudio.volume,
-                draft: $draftSystemVolume,
-                enabled: store.systemAudio.canSetVolume,
-                commit: store.setSystemVolume
-            )
-            if let error = store.errorMessage {
-                Text(error).font(.caption).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack {
-                Button("Open Spotify") { store.openSpotify() }
-                Spacer()
-                Menu {
-                    Button("Show Mini Player", action: showMiniPlayer)
-                    Button("Settings", action: showSettings)
-                    Divider()
-                    Button("Quit MenuMusic") { NSApplication.shared.terminate(nil) }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-            }
+            QuietDivider()
+            footer
         }
     }
 
-    private var progressView: some View {
-        VStack(spacing: 2) {
+    private func nowPlayingHero(hasTrack: Bool) -> some View {
+        HStack(spacing: 14) {
+            ArtworkView(url: store.snapshot.track?.artworkURL, size: MenuMusicStyle.artworkSize)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(store.snapshot.track?.title ?? "Nothing playing")
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(2)
+                    .foregroundStyle(.primary)
+
+                Text(store.snapshot.track?.artist ?? "Pick a track in Spotify to get started.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(hasTrack ? 1 : 2)
+
+                if hasTrack {
+                    Text(store.snapshot.track?.album ?? "")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: MenuMusicStyle.artworkSize)
+    }
+
+    private func progressView(hasTrack: Bool) -> some View {
+        VStack(spacing: 5) {
             Slider(
                 value: Binding(
                     get: { seeking ? draftPosition : store.snapshot.position },
                     set: { draftPosition = $0 }
                 ),
                 in: 0...max(store.snapshot.track?.duration ?? 1, 1),
-                onEditingChanged: { editing in
-                    if editing {
-                        seekGeneration += 1
-                        seeking = true
-                        draftPosition = store.snapshot.position
-                    } else {
-                        let target = draftPosition
-                        let generation = seekGeneration
-                        Task {
-                            await store.seek(to: target)
-                            guard seekGeneration == generation else { return }
-                            seeking = false
-                        }
-                    }
-                }
+                onEditingChanged: handleSeekEditing
             )
-            .disabled(!store.snapshot.capabilities.canSeek)
+            .controlSize(.small)
+            .tint(store.phase == .playing || seeking ? MenuMusicStyle.accent : Color.secondary)
+            .disabled(!hasTrack || !store.snapshot.capabilities.canSeek || store.phase == .transientError)
             .accessibilityLabel("Playback position")
+
             HStack {
-                Text(DurationFormatter.string(from: seeking ? draftPosition : store.snapshot.position))
+                Text(DurationFormatter.string(from: hasTrack ? (seeking ? draftPosition : store.snapshot.position) : 0))
                 Spacer()
                 Text(DurationFormatter.string(from: store.snapshot.track?.duration ?? 0))
             }
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .font(.system(size: 10.5).monospacedDigit())
+            .foregroundStyle(.tertiary)
+        }
+    }
+
+    private func handleSeekEditing(_ editing: Bool) {
+        if editing {
+            seekGeneration += 1
+            seeking = true
+            draftPosition = store.snapshot.position
+        } else {
+            let target = draftPosition
+            let generation = seekGeneration
+            Task {
+                await store.seek(to: target)
+                guard seekGeneration == generation else { return }
+                seeking = false
+            }
         }
     }
 
     private func volumeRow(
         label: String,
+        symbol: String,
         value: Double,
         draft: Binding<Double?>,
         enabled: Bool,
         commit: @escaping @MainActor (Double) async -> Void
     ) -> some View {
         let displayedValue = draft.wrappedValue ?? value
+
         return HStack(spacing: 9) {
-            Text(label).font(.caption).frame(width: 82, alignment: .leading).lineLimit(1)
-            Image(systemName: enabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                .foregroundStyle(.secondary)
+            HStack(spacing: 7) {
+                Image(systemName: enabled ? symbol : "speaker.slash.fill")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 14)
+                Text(label)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(width: 98, alignment: .leading)
+
             Slider(
                 value: Binding(
                     get: { draft.wrappedValue ?? value },
@@ -201,13 +260,75 @@ struct PlaybackPopoverView: View {
                     }
                 }
             )
-                .disabled(!enabled)
-                .accessibilityLabel("\(label) volume")
-            Text("\(Int((displayedValue * 100).rounded()))%")
-                .font(.caption.monospacedDigit())
+            .controlSize(.small)
+            .tint(enabled ? MenuMusicStyle.accent : Color.secondary)
+            .disabled(!enabled)
+            .accessibilityLabel("\(label) volume")
+
+            Text(enabled ? "\(Int((displayedValue * 100).rounded()))%" : "—")
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(enabled ? .primary : .tertiary)
                 .frame(width: 34, alignment: .trailing)
         }
-        .help(enabled ? "Adjust \(label) volume" : "Volume is controlled by this device")
+        .frame(height: 34)
+        .help(enabled ? "Adjust \(label) volume" : "Volume is controlled by this output device")
+    }
+
+    private var inlineErrorBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 11))
+                .foregroundStyle(.orange)
+            Text(store.errorMessage ?? "Spotify isn't responding.")
+                .font(.system(size: 11.5, weight: .medium))
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Button("Retry") { Task { await store.refresh() } }
+                .buttonStyle(.plain)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(MenuMusicStyle.accent)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .background(Color.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 8) {
+            Button { store.openSpotify() } label: {
+                HStack(spacing: 5) {
+                    Text("Open Spotify")
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 8.5, weight: .semibold))
+                }
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Menu {
+                Button("Show Mini Player", action: showMiniPlayer)
+                Button("Settings", action: showSettings)
+                Divider()
+                Button("Quit MenuMusic") { NSApplication.shared.terminate(nil) }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 12, weight: .semibold))
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("More options")
+            .accessibilityLabel("More options")
+        }
+        .padding(.leading, MenuMusicStyle.contentInset)
+        .padding(.trailing, 10)
+        .frame(height: 42)
     }
 
     private func emptyState(
@@ -217,12 +338,40 @@ struct PlaybackPopoverView: View {
         actionTitle: String,
         action: @escaping () -> Void
     ) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(.secondary)
-            Text(title).font(.headline)
-            Text(detail).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button(actionTitle, action: action).buttonStyle(.borderedProminent)
+        VStack(spacing: 0) {
+            stateSymbol(symbol)
+                .padding(.bottom, 14)
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+            Text(detail)
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .padding(.top, 7)
+            Button(actionTitle, action: action)
+                .buttonStyle(.borderedProminent)
+                .tint(MenuMusicStyle.accent)
+                .padding(.top, 16)
         }
-        .padding(.vertical, 18)
+        .padding(.horizontal, 34)
+        .padding(.vertical, 28)
+    }
+
+    private func stateSymbol(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(width: 46, height: 46)
+            .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private var systemAudioSymbol: String {
+        let name = store.systemAudio.deviceName.lowercased()
+        if name.contains("headphone") || name.contains("airpods") || name.contains("buds") {
+            return "headphones"
+        }
+        return store.systemAudio.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill"
     }
 }

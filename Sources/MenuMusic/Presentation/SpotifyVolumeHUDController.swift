@@ -54,10 +54,10 @@ private struct SpotifyVolumeHUDView: View {
         HStack(spacing: 11) {
             ZStack {
                 Circle()
-                    .fill(.green.opacity(0.18))
-                Image(systemName: volumeSymbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.green)
+                    .fill(MenuMusicStyle.accent.opacity(0.16))
+                Image(systemName: "waveform")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(MenuMusicStyle.accent)
             }
             .frame(width: 32, height: 32)
 
@@ -66,7 +66,8 @@ private struct SpotifyVolumeHUDView: View {
                     .font(.caption.weight(.semibold))
                 ProgressView(value: model.volume)
                     .progressViewStyle(.linear)
-                    .tint(.green)
+                    .tint(MenuMusicStyle.accent)
+                    .controlSize(.mini)
             }
 
             Text("\(Int((model.volume * 100).rounded()))%")
@@ -76,18 +77,9 @@ private struct SpotifyVolumeHUDView: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 10)
         .frame(width: 238, height: 64)
-        .background(.ultraThinMaterial)
+        .background(MenuMusicSurface())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Spotify volume")
         .accessibilityValue("\(Int((model.volume * 100).rounded())) percent")
-    }
-
-    private var volumeSymbol: String {
-        switch model.volume {
-        case ...0: "speaker.slash.fill"
-        case ..<0.34: "speaker.wave.1.fill"
-        case ..<0.67: "speaker.wave.2.fill"
-        default: "speaker.wave.3.fill"
-        }
     }
 }
