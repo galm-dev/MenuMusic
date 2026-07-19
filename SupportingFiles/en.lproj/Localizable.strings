@@ -135,4 +135,34 @@
 "%d percent" = "%d percent";
 "Quit MenuMusic" = "Quit MenuMusic";
 
+"A value from 0 to 100 percent." = "A value from 0 to 100 percent.";
+"Copy Current Spotify Track" = "Copy Current Spotify Track";
+"Copy the current track and artist to the clipboard." = "Copy the current track and artist to the clipboard.";
+"Current track copied." = "Current track copied.";
+"MenuMusic couldn't complete the action." = "MenuMusic couldn't complete the action.";
+"MenuMusic mini player opened." = "MenuMusic mini player opened.";
+"MenuMusic player opened." = "MenuMusic player opened.";
+"Next Spotify Track" = "Next Spotify Track";
+"Open MenuMusic and allow Spotify Automation first." = "Open MenuMusic and allow Spotify Automation first.";
+"Open MenuMusic Mini Player" = "Open MenuMusic Mini Player";
+"Open MenuMusic Player" = "Open MenuMusic Player";
+"Open Spotify and try again." = "Open Spotify and try again.";
+"Open the floating MenuMusic mini player." = "Open the floating MenuMusic mini player.";
+"Open the MenuMusic player from the menu bar." = "Open the MenuMusic player from the menu bar.";
+"Play or Pause Spotify" = "Play or Pause Spotify";
+"Previous Spotify Track" = "Previous Spotify Track";
+"Return to the previous Spotify track from MenuMusic." = "Return to the previous Spotify track from MenuMusic.";
+"Returned to the previous track." = "Returned to the previous track.";
+"Set Spotify Volume" = "Set Spotify Volume";
+"Set Spotify volume to ${percent} percent" = "Set Spotify volume to ${percent} percent";
+"Set Spotify's own volume without changing the Mac output volume." = "Set Spotify's own volume without changing the Mac output volume.";
+"Skip to the next Spotify track from MenuMusic." = "Skip to the next Spotify track from MenuMusic.";
+"Skipped to the next track." = "Skipped to the next track.";
+"Spotify Desktop is not installed." = "Spotify Desktop is not installed.";
+"Spotify playback toggled." = "Spotify playback toggled.";
+"Spotify volume updated." = "Spotify volume updated.";
+"There is no current Spotify track." = "There is no current Spotify track.";
+"Toggle Spotify playback from MenuMusic." = "Toggle Spotify playback from MenuMusic.";
+"Volume" = "Volume";
+
 "diagnostics.report" = "MenuMusic Diagnostics\nVersion: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomation: %@\nPlayback: %@\nMenu bar item: %@\nLaunch at login: %@\nInput controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe\nPrivacy: No account tokens, playback history, track titles, usernames, or file paths included";

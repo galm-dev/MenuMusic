@@ -1,0 +1,110 @@
+{
+  "actions": {
+    "PlayPauseSpotifyIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Toggle Spotify playback from MenuMusic."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.PlayPauseSpotifyIntent",
+      "identifier": "PlayPauseSpotifyIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic22PlayPauseSpotifyIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic22PlayPauseSpotifyIntentV",
+      "openAppWhenRun": false, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Play or Pause Spotify"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "NextSpotifyTrackIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Skip to the next Spotify track from MenuMusic."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.NextSpotifyTrackIntent",
+      "identifier": "NextSpotifyTrackIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic22NextSpotifyTrackIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic22NextSpotifyTrackIntentV",
+      "openAppWhenRun": false, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Next Spotify Track"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "PreviousSpotifyTrackIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Return to the previous Spotify track from MenuMusic."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.PreviousSpotifyTrackIntent",
+      "identifier": "PreviousSpotifyTrackIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic26PreviousSpotifyTrackIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic26PreviousSpotifyTrackIntentV",
+      "openAppWhenRun": false, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Previous Spotify Track"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "SetSpotifyVolumeIntent": {
+      "actionConfiguration": {"actionSummary": {"wrapper": {"otherParameterIdentifiers": [], "summaryString": {"formatString": "Set Spotify volume to ${percent} percent", "parameterIdentifiers": ["percent"]}}}},
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Set Spotify's own volume without changing the Mac output volume."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.SetSpotifyVolumeIntent",
+      "identifier": "SetSpotifyVolumeIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic22SetSpotifyVolumeIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic22SetSpotifyVolumeIntentV",
+      "openAppWhenRun": false, "outputFlags": 0,
+      "parameters": [{
+        "capabilities": 1, "dynamicOptionsSupport": 0, "inputConnectionBehavior": 0, "isInput": false, "isOptional": false, "name": "percent",
+        "resolvableInputTypes": [
+          {"kindValue": 0, "valueType": {"primitive": {"wrapper": {"typeIdentifier": 0}}}},
+          {"kindValue": 0, "valueType": {"primitive": {"wrapper": {"typeIdentifier": 2}}}},
+          {"kindValue": 0, "valueType": {"primitive": {"wrapper": {"typeIdentifier": 7}}}}
+        ],
+        "title": {"alternatives": [], "key": "Volume"},
+        "typeSpecificMetadata": [
+          "LNValueTypeMetadataKeyNumberLowerBound", {"int": {"wrapper": 0}},
+          "LNValueTypeMetadataKeyNumberUpperBound", {"int": {"wrapper": 100}},
+          "LNValueTypeMetadataKeyNumberRangeType", {"int": {"wrapper": 0}},
+          "LNValueTypeMetadataKeyNumberControlStyle", {"int": {"wrapper": 0}},
+          "LNValueTypeSpecificMetadataKeyDefaultValue", {"int": {"wrapper": 50}}
+        ],
+        "valueType": {"primitive": {"wrapper": {"typeIdentifier": 2}}}
+      }],
+      "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Set Spotify Volume"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "OpenMenuMusicPlayerIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Open the MenuMusic player from the menu bar."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.OpenMenuMusicPlayerIntent",
+      "identifier": "OpenMenuMusicPlayerIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic04OpenaB12PlayerIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic04OpenaB12PlayerIntentV",
+      "openAppWhenRun": true, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Open MenuMusic Player"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "OpenMenuMusicMiniPlayerIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Open the floating MenuMusic mini player."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.OpenMenuMusicMiniPlayerIntent",
+      "identifier": "OpenMenuMusicMiniPlayerIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic04OpenaB16MiniPlayerIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic04OpenaB16MiniPlayerIntentV",
+      "openAppWhenRun": true, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Open MenuMusic Mini Player"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    },
+    "CopyCurrentSpotifyTrackIntent": {
+      "assistantDefinedSchemas": [], "assistantDefinedSchemaTraits": [], "authenticationPolicy": 0,
+      "availabilityAnnotations": {"LNPlatformNameWildcard": {"introducedVersion": "*"}},
+      "descriptionMetadata": {"descriptionText": {"alternatives": [], "key": "Copy the current track and artist to the clipboard."}, "searchKeywords": []},
+      "effectiveBundleIdentifiers": [], "fullyQualifiedTypeName": "MenuMusic.CopyCurrentSpotifyTrackIntent",
+      "identifier": "CopyCurrentSpotifyTrackIntent", "isAuthPolExplicit": false, "isDiscoverable": true,
+      "mangledTypeName": "9MenuMusic29CopyCurrentSpotifyTrackIntentV", "mangledTypeNameByBundleIdentifier": {}, "mangledTypeNameByBundleIdentifierV2": {}, "mangledTypeNameV2": "9MenuMusic29CopyCurrentSpotifyTrackIntentV",
+      "openAppWhenRun": false, "outputFlags": 0, "parameters": [], "presentationStyle": 0, "requiredCapabilities": [], "supportedModes": 1,
+      "systemProtocolMetadata": [], "systemProtocolMetadataV2": [], "systemProtocols": [],
+      "title": {"alternatives": [], "key": "Copy Current Spotify Track"}, "typeSpecificMetadata": [],
+      "visibilityMetadata": {"assistantOnly": false, "isDiscoverable": true}
+    }
+  },
+  "assistantEntities": [], "assistantIntentNegativePhrases": [], "assistantIntents": [], "autoShortcuts": [],
+  "entities": {}, "enums": [], "generator": {"name": "MenuMusicBuildFallback", "version": "1"},
+  "negativePhrases": [], "queries": {}, "shortcutTileColor": 14, "version": 1
+}

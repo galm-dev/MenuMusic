@@ -135,4 +135,34 @@
 "%d percent" = "%d por cento";
 "Quit MenuMusic" = "Encerrar MenuMusic";
 
+"A value from 0 to 100 percent." = "Um valor de 0 a 100 por cento.";
+"Copy Current Spotify Track" = "Copiar faixa atual do Spotify";
+"Copy the current track and artist to the clipboard." = "Copiar a faixa e o artista atuais para a área de transferência.";
+"Current track copied." = "Faixa atual copiada.";
+"MenuMusic couldn't complete the action." = "O MenuMusic não conseguiu concluir a ação.";
+"MenuMusic mini player opened." = "Mini player do MenuMusic aberto.";
+"MenuMusic player opened." = "Player do MenuMusic aberto.";
+"Next Spotify Track" = "Próxima faixa do Spotify";
+"Open MenuMusic and allow Spotify Automation first." = "Abra o MenuMusic e autorize primeiro a Automação do Spotify.";
+"Open MenuMusic Mini Player" = "Abrir mini player do MenuMusic";
+"Open MenuMusic Player" = "Abrir player do MenuMusic";
+"Open Spotify and try again." = "Abra o Spotify e tente novamente.";
+"Open the floating MenuMusic mini player." = "Abrir o mini player flutuante do MenuMusic.";
+"Open the MenuMusic player from the menu bar." = "Abrir o player do MenuMusic pela barra de menus.";
+"Play or Pause Spotify" = "Reproduzir ou pausar o Spotify";
+"Previous Spotify Track" = "Faixa anterior do Spotify";
+"Return to the previous Spotify track from MenuMusic." = "Voltar à faixa anterior do Spotify pelo MenuMusic.";
+"Returned to the previous track." = "Voltou à faixa anterior.";
+"Set Spotify Volume" = "Definir volume do Spotify";
+"Set Spotify volume to ${percent} percent" = "Definir o volume do Spotify como ${percent} por cento";
+"Set Spotify's own volume without changing the Mac output volume." = "Definir o volume próprio do Spotify sem alterar o volume da saída do Mac.";
+"Skip to the next Spotify track from MenuMusic." = "Avançar para a próxima faixa do Spotify pelo MenuMusic.";
+"Skipped to the next track." = "Avançou para a próxima faixa.";
+"Spotify Desktop is not installed." = "O Spotify Desktop não está instalado.";
+"Spotify playback toggled." = "Estado da reprodução do Spotify alterado.";
+"Spotify volume updated." = "Volume do Spotify atualizado.";
+"There is no current Spotify track." = "Não há uma faixa atual no Spotify.";
+"Toggle Spotify playback from MenuMusic." = "Alternar a reprodução do Spotify pelo MenuMusic.";
+"Volume" = "Volume";
+
 "diagnostics.report" = "Diagnóstico do MenuMusic\nVersão: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomação: %@\nReprodução: %@\nItem da barra de menus: %@\nAbrir ao iniciar sessão: %@\nControles: scroll do mouse, botões central/laterais, scroll do trackpad e gesto horizontal\nPrivacidade: nenhum token, histórico, título de faixa, nome de usuário ou caminho de arquivo incluído";

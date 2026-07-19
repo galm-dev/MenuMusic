@@ -32,12 +32,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store = PlaybackStore()
         #endif
         super.init()
+        MenuMusicIntentBridge.shared.configure(store: store)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isUITestHost = ProcessInfo.processInfo.arguments.contains("--ui-test")
         NSApplication.shared.setActivationPolicy(isUITestHost ? .regular : .accessory)
-        statusBarCoordinator = StatusBarCoordinator(store: store, diagnostics: diagnostics)
+        let statusBarCoordinator = StatusBarCoordinator(store: store, diagnostics: diagnostics)
+        self.statusBarCoordinator = statusBarCoordinator
+        MenuMusicIntentBridge.shared.configurePresentation(
+            presentPlayer: { [weak statusBarCoordinator] in statusBarCoordinator?.presentPlayer() },
+            presentMiniPlayer: { [weak statusBarCoordinator] in statusBarCoordinator?.presentMiniPlayer() }
+        )
         store.start()
         if isUITestHost {
             NSApplication.shared.activate(ignoringOtherApps: true)

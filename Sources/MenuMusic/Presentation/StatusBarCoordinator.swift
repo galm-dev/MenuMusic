@@ -220,6 +220,15 @@ final class StatusBarCoordinator: NSObject {
     @objc private func showMiniPlayer() { miniPlayerController.toggle() }
     @objc private func showSettings() { settingsController.show() }
     @objc private func quit() { NSApplication.shared.terminate(nil) }
+
+    func presentPlayer() {
+        guard let button = statusItem.button else { return }
+        showPopover(from: button)
+    }
+
+    func presentMiniPlayer() {
+        miniPlayerController.show()
+    }
 }
 
 @MainActor

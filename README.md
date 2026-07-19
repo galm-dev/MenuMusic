@@ -16,10 +16,21 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 - native Launch at Login control with approval status in Settings;
 - setup diagnostics for Spotify availability, Automation, menu bar visibility, mouse/trackpad controls, app version, and a privacy-safe copyable report;
 - English and Brazilian Portuguese UI, VoiceOver metadata, keyboard paths, adaptive contrast, and Reduce Motion support;
+- native Shortcuts actions for play/pause, previous/next, Spotify volume, opening either player, and copying the current track;
 - adaptive polling and optimistic play/pause feedback;
 - empty, permission, and transient-error states.
 
-The notch surface and Apple Music integration are intentionally excluded until the Spotify-first core is proven. Global shortcuts, configurable status items, launch at login, and release automation remain before `1.0.0`.
+The notch surface and Apple Music integration are intentionally excluded until the Spotify-first core is proven. Global keyboard shortcuts, configurable status items, and release automation remain before `1.0.0`.
+
+## Shortcuts
+
+After MenuMusic is installed, its native actions are available in Apple's Shortcuts app under **MenuMusic**. Playback and volume actions require Spotify Desktop to be running and the Automation permission to have been granted once in MenuMusic. Opening the player or mini player does not require Spotify.
+
+macOS requires an app signature with a Team ID to execute App Intents. The default ad hoc development build exposes the action catalog but can't execute those actions. After Xcode has created an Apple Development identity, install an executable Shortcuts build with:
+
+```sh
+MENUMUSIC_CODESIGN_IDENTITY="Apple Development: Your Name (TEAMID)" ./scripts/install-app.sh
+```
 
 ## Requirements
 
@@ -34,6 +45,8 @@ The notch surface and Apple Music integration are intentionally excluded until t
 ```
 
 This creates a release build, installs it at `~/Applications/MenuMusic.app`, verifies its signature, and launches it. Keeping the launched app at a stable installed path avoids macOS treating transient development artifacts as different menu bar applications.
+
+The standalone SwiftPM build also packages the checked-in `Metadata.appintents` fallback required by macOS Shortcuts. The build verifies that every declared action still has a matching runtime type in the executable, preventing a renamed intent from silently disappearing from Shortcuts when Xcode's metadata extractor is unavailable. Set `MENUMUSIC_CODESIGN_IDENTITY` to use a Team ID-bearing identity instead of the default ad hoc signature.
 
 To build without installing:
 

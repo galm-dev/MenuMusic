@@ -76,14 +76,19 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
         if window.isVisible {
             window.orderOut(nil)
         } else {
-            showWindow(nil)
-            if shouldCenterOnFirstShow {
-                window.center()
-                shouldCenterOnFirstShow = false
-            }
-            window.makeKeyAndOrderFront(nil)
-            NSApplication.shared.activate(ignoringOtherApps: true)
+            show()
         }
+    }
+
+    func show() {
+        guard let window else { return }
+        showWindow(nil)
+        if shouldCenterOnFirstShow {
+            window.center()
+            shouldCenterOnFirstShow = false
+        }
+        window.makeKeyAndOrderFront(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
