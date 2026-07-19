@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
-    private static let compactContentSize = NSSize(width: 320, height: 110)
+    private static let compactContentSize = NSSize(width: 344, height: 110)
     private static let expandedMinimumSize = NSSize(width: 360, height: 230)
     private static let expandedMaximumSize = NSSize(width: 520, height: 420)
 
@@ -17,6 +17,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
 
     init(
         store: PlaybackStore,
+        spotifyAccount: SpotifyAccountController,
         presentation: MiniPlayerPresentationState? = nil,
         frameAutosaveName: String = "MenuMusicMiniPlayerWindow",
         showHistory: @escaping () -> Void = {}
@@ -26,6 +27,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
             rootView: MiniPlayerView(
                 store: store,
                 presentation: presentation,
+                spotifyAccount: spotifyAccount,
                 showHistory: showHistory
             )
         )

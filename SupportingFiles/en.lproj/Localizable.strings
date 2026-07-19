@@ -210,5 +210,12 @@
 "Spotify sign-in could not be completed." = "Spotify sign-in could not be completed.";
 "Waiting for Spotify" = "Waiting for Spotify";
 "Waiting for Spotify approval" = "Waiting for Spotify approval";
+"Connect Spotify in Settings to use Like" = "Connect Spotify in Settings to use Like";
+"Not saved" = "Not saved";
+"Remove from Your Library" = "Remove from Your Library";
+"Save to Your Library" = "Save to Your Library";
+"Saved" = "Saved";
+"Spotify could not update Your Library." = "Spotify could not update Your Library.";
+"Spotify returned an invalid library response." = "Spotify returned an invalid library response.";
 
 "diagnostics.report" = "MenuMusic Diagnostics\nVersion: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomation: %@\nPlayback: %@\nMenu bar item: %@\nLaunch at login: %@\nLocal automation: %@\nInput controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe\nPrivacy: No account tokens, playback history, track titles, usernames, or file paths included";

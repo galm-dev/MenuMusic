@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PlaybackPopoverView: View {
     @ObservedObject var store: PlaybackStore
+    @ObservedObject var spotifyAccount: SpotifyAccountController
     var showMiniPlayer: () -> Void = {}
     var showHistory: () -> Void = {}
     var showSettings: () -> Void = {}
@@ -188,8 +189,11 @@ struct PlaybackPopoverView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            TrackActionsMenu(store: store)
-                .frame(maxHeight: .infinity, alignment: .top)
+            HStack(spacing: 0) {
+                SpotifyLikeButton(account: spotifyAccount, track: store.snapshot.track)
+                TrackActionsMenu(store: store)
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(height: MenuMusicStyle.artworkSize)
     }

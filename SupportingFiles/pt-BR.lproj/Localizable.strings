@@ -210,5 +210,12 @@
 "Spotify sign-in could not be completed." = "Não foi possível concluir a conexão com o Spotify.";
 "Waiting for Spotify" = "Aguardando Spotify";
 "Waiting for Spotify approval" = "Aguardando aprovação no Spotify";
+"Connect Spotify in Settings to use Like" = "Conecte o Spotify nos Ajustes para usar o Like";
+"Not saved" = "Não salva";
+"Remove from Your Library" = "Remover da Sua Biblioteca";
+"Save to Your Library" = "Salvar na Sua Biblioteca";
+"Saved" = "Salva";
+"Spotify could not update Your Library." = "O Spotify não conseguiu atualizar a Sua Biblioteca.";
+"Spotify returned an invalid library response." = "O Spotify retornou uma resposta de biblioteca inválida.";
 
 "diagnostics.report" = "Diagnóstico do MenuMusic\nVersão: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomação: %@\nReprodução: %@\nItem da barra de menus: %@\nAbrir ao iniciar sessão: %@\nAutomação local: %@\nControles: scroll do mouse, botões central/laterais, scroll do trackpad e gesto horizontal\nPrivacidade: nenhum token, histórico, título de faixa, nome de usuário ou caminho de arquivo incluído";

@@ -53,7 +53,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isUITestHost = ProcessInfo.processInfo.arguments.contains("--ui-test")
-        NSApplication.shared.setActivationPolicy(isUITestHost ? .regular : .accessory)
+        let showsSettings = ProcessInfo.processInfo.arguments.contains("--show-settings")
+        let showsPlayer = ProcessInfo.processInfo.arguments.contains("--show-player")
+        let showsMiniPlayer = ProcessInfo.processInfo.arguments.contains("--show-mini-player")
+        NSApplication.shared.setActivationPolicy(
+            isUITestHost || showsSettings || showsPlayer || showsMiniPlayer ? .regular : .accessory
+        )
         let statusBarCoordinator = StatusBarCoordinator(
             store: store,
             diagnostics: diagnostics,
@@ -67,6 +72,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         store.start()
         localAutomation.start()
+        if showsSettings {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            statusBarCoordinator.presentSettings()
+        } else if showsPlayer {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            statusBarCoordinator.presentPlayer()
+        } else if showsMiniPlayer {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            statusBarCoordinator.presentMiniPlayer()
+        }
         if isUITestHost {
             NSApplication.shared.activate(ignoringOtherApps: true)
             #if UI_TEST_HOST
@@ -85,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let historyController = PlaybackHistoryWindowController(store: store)
                 let controller = MiniPlayerWindowController(
                     store: store,
+                    spotifyAccount: spotifyAccount,
                     presentation: presentation,
                     frameAutosaveName: "",
                     showHistory: { [weak historyController] in historyController?.show() }
@@ -129,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     )
                 )
             } else {
-                AnyView(PlaybackPopoverView(store: store))
+                AnyView(PlaybackPopoverView(store: store, spotifyAccount: spotifyAccount))
             }
             let hostingController = NSHostingController(rootView: rootView)
             hostingController.sizingOptions = []

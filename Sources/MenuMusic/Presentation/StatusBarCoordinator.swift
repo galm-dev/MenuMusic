@@ -6,6 +6,7 @@ import SwiftUI
 final class StatusBarCoordinator: NSObject {
     private let store: PlaybackStore
     private let diagnostics: AppDiagnosticsController
+    private let spotifyAccount: SpotifyAccountController
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
     private let miniPlayerController: MiniPlayerWindowController
@@ -26,12 +27,14 @@ final class StatusBarCoordinator: NSObject {
     ) {
         self.store = store
         self.diagnostics = diagnostics
+        self.spotifyAccount = spotifyAccount
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "MenuMusicStatusItem"
         let historyController = PlaybackHistoryWindowController(store: store)
         self.historyController = historyController
         miniPlayerController = MiniPlayerWindowController(
             store: store,
+            spotifyAccount: spotifyAccount,
             showHistory: { [weak historyController] in historyController?.show() }
         )
         settingsController = SettingsWindowController(
@@ -78,6 +81,7 @@ final class StatusBarCoordinator: NSObject {
         let hostingController = NSHostingController(
             rootView: PlaybackPopoverView(
                 store: store,
+                spotifyAccount: spotifyAccount,
                 showMiniPlayer: { [weak miniPlayerController] in miniPlayerController?.toggle() },
                 showHistory: { [weak historyController] in historyController?.show() },
                 showSettings: { [weak settingsController] in settingsController?.show() }
@@ -238,6 +242,10 @@ final class StatusBarCoordinator: NSObject {
 
     func presentMiniPlayer() {
         miniPlayerController.show()
+    }
+
+    func presentSettings() {
+        settingsController.show()
     }
 }
 

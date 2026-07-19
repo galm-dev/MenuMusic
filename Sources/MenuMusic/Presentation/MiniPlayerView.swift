@@ -3,6 +3,7 @@ import SwiftUI
 struct MiniPlayerView: View {
     @ObservedObject var store: PlaybackStore
     @ObservedObject var presentation: MiniPlayerPresentationState
+    @ObservedObject var spotifyAccount: SpotifyAccountController
     var showHistory: () -> Void = {}
 
     @State private var seeking = false
@@ -61,7 +62,7 @@ struct MiniPlayerView: View {
             }
         }
         .padding(12)
-        .frame(width: 320, height: 110)
+        .frame(width: 344, height: 110)
     }
 
     private var expandedPlayer: some View {
@@ -162,6 +163,7 @@ struct MiniPlayerView: View {
 
     private func playerToolbar(compact: Bool) -> some View {
         HStack(spacing: 0) {
+            SpotifyLikeButton(account: spotifyAccount, track: store.snapshot.track, compact: true)
             TrackActionsMenu(store: store, compact: true)
 
             if compact {

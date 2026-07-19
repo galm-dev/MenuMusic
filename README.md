@@ -1,6 +1,6 @@
 # MenuMusic
 
-A small native macOS menu bar controller for Spotify. MenuMusic is built with Swift 6, SwiftUI, AppKit, Apple Events, and Core Audio. It has no account, backend, analytics, or private API.
+A small native macOS menu bar controller for Spotify. MenuMusic is built with Swift 6, SwiftUI, AppKit, Apple Events, Core Audio, and an optional Spotify Web API connection. It has no backend, analytics, or private API.
 
 ## Current MVP slice
 
@@ -18,6 +18,7 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 - English and Brazilian Portuguese UI, VoiceOver metadata, keyboard paths, adaptive contrast, and Reduce Motion support;
 - native Shortcuts actions for play/pause, previous/next, Spotify volume, opening either player, and copying the current track;
 - opt-in quiet hours that pause Spotify or lower only its volume, restore the prior state conservatively, and can also be started or ended from Shortcuts;
+- optional Spotify OAuth 2.0 PKCE connection with Keychain-backed tokens and a real heart control for saving or removing the current track from Your Library;
 - adaptive polling and optimistic play/pause feedback;
 - empty, permission, and transient-error states.
 
@@ -40,6 +41,12 @@ MENUMUSIC_CODESIGN_IDENTITY="Apple Development: Your Name (TEAMID)" ./scripts/in
 - macOS 15 or newer;
 - Swift 6 toolchain (Xcode 16+ or current Command Line Tools);
 - Spotify Desktop for live playback control.
+
+## Spotify account and Like
+
+Playback control remains local and does not require a Spotify account connection in MenuMusic. The heart button is optional and uses Spotify OAuth 2.0 with PKCE and only the `user-library-read` and `user-library-modify` scopes.
+
+Until a production Spotify application is configured for distribution, enter a Spotify Web API Client ID in MenuMusic Settings and register `menumusic://spotify-callback` as its redirect URI. The Client ID stays in local preferences, the short-lived pending PKCE session expires after ten minutes, and access and refresh tokens are stored in the macOS Keychain.
 
 ## Build and run
 
@@ -80,7 +87,7 @@ The first connection is initiated only after clicking **Request Access**. macOS 
 
 ## Privacy
 
-MenuMusic stores preferences and playback history locally and performs no telemetry. History can be exported explicitly from its window. The only network request made by the app is SwiftUI's HTTPS artwork load from the URL Spotify exposes.
+MenuMusic stores preferences and playback history locally and performs no telemetry. History can be exported explicitly from its window. Artwork may be downloaded from the HTTPS URL Spotify exposes. When the optional account connection is enabled, MenuMusic contacts Spotify Accounts to exchange or refresh OAuth tokens and Spotify Web API to read or change the saved state of the current track. It does not upload playback history.
 
 ## License
 

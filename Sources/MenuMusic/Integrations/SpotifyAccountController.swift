@@ -11,6 +11,14 @@ enum SpotifyAccountState: Sendable, Equatable {
     case connected
 }
 
+enum SpotifyLibraryItemState: Sendable, Equatable {
+    case unavailable
+    case loading
+    case notSaved
+    case saved
+    case failed
+}
+
 struct SpotifyOAuthCredential: Codable, Sendable, Equatable {
     var accessToken: String
     var refreshToken: String
@@ -26,6 +34,8 @@ enum SpotifyAccountError: LocalizedError, Sendable, Equatable {
     case tokenExchangeFailed(Int)
     case missingRefreshToken
     case keychainFailure(OSStatus)
+    case libraryRequestFailed(Int)
+    case malformedLibraryResponse
 
     var errorDescription: String? {
         switch self {
@@ -43,6 +53,10 @@ enum SpotifyAccountError: LocalizedError, Sendable, Equatable {
             L10n.string("Connect Spotify again to continue.")
         case .keychainFailure:
             L10n.string("MenuMusic could not access its Spotify credential in Keychain.")
+        case .libraryRequestFailed:
+            L10n.string("Spotify could not update Your Library.")
+        case .malformedLibraryResponse:
+            L10n.string("Spotify returned an invalid library response.")
         }
     }
 }
@@ -127,12 +141,17 @@ final class SpotifyAccountController: ObservableObject {
     @Published private(set) var state: SpotifyAccountState
     @Published private(set) var errorMessage: String?
     @Published private(set) var clientID: String
+    @Published private(set) var libraryItemURI: String?
+    @Published private(set) var libraryItemState: SpotifyLibraryItemState = .unavailable
+    @Published private(set) var libraryErrorMessage: String?
+    @Published private(set) var isLibraryUpdating = false
 
     private let defaults: UserDefaults
     private let credentialStore: any SpotifyCredentialStoring
     private let transport: any SpotifyHTTPTransport
     private let openURL: (URL) -> Bool
     private var pendingAuthorization: PendingAuthorization?
+    private var lastLibraryRefreshAt: Date?
 
     init(
         defaults: UserDefaults = .standard,
@@ -146,10 +165,17 @@ final class SpotifyAccountController: ObservableObject {
         self.openURL = openURL
         let storedClientID = defaults.string(forKey: Keys.clientID) ?? ""
         clientID = storedClientID
+        libraryItemURI = nil
+        pendingAuthorization = Self.loadPendingAuthorization(
+            from: defaults,
+            clientID: storedClientID
+        )
         if storedClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             state = .notConfigured
         } else if (try? credentialStore.load()) != nil {
             state = .connected
+        } else if pendingAuthorization != nil {
+            state = .authorizing
         } else {
             state = .disconnected
         }
@@ -162,7 +188,7 @@ final class SpotifyAccountController: ObservableObject {
         guard normalized != clientID else { return }
         clientID = normalized
         defaults.set(normalized, forKey: Keys.clientID)
-        pendingAuthorization = nil
+        clearPendingAuthorization()
         do {
             try credentialStore.delete()
             errorMessage = nil
@@ -170,6 +196,7 @@ final class SpotifyAccountController: ObservableObject {
             errorMessage = error.localizedDescription
         }
         state = normalized.isEmpty ? .notConfigured : .disconnected
+        resetLibraryState()
     }
 
     func connect() {
@@ -202,7 +229,14 @@ final class SpotifyAccountController: ObservableObject {
             URLQueryItem(name: "state", value: authorizationState),
         ]
         guard let url = components.url else { throw SpotifyAccountError.invalidAuthorizationResponse }
-        pendingAuthorization = PendingAuthorization(verifier: verifier, state: authorizationState)
+        let authorization = PendingAuthorization(
+            verifier: verifier,
+            state: authorizationState,
+            clientID: normalizedClientID,
+            createdAt: Date()
+        )
+        pendingAuthorization = authorization
+        defaults.set(try? JSONEncoder().encode(authorization), forKey: Keys.pendingAuthorization)
         state = .authorizing
         errorMessage = nil
         return url
@@ -212,6 +246,10 @@ final class SpotifyAccountController: ObservableObject {
         guard url.scheme == "menumusic", url.host == "spotify-callback" else { return }
         do {
             guard let pendingAuthorization else {
+                if isConnected { return }
+                throw SpotifyAccountError.invalidAuthorizationResponse
+            }
+            guard pendingAuthorization.isValid(for: clientID) else {
                 throw SpotifyAccountError.invalidAuthorizationResponse
             }
             let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -225,20 +263,23 @@ final class SpotifyAccountController: ObservableObject {
             guard let code = values["code"], !code.isEmpty else {
                 throw SpotifyAccountError.invalidAuthorizationResponse
             }
-            self.pendingAuthorization = nil
+            clearPendingAuthorization()
             let credential = try await exchangeCode(code, verifier: pendingAuthorization.verifier)
             try credentialStore.save(credential)
             state = .connected
             errorMessage = nil
+            if let libraryItemURI {
+                await refreshSavedState(for: libraryItemURI, force: true)
+            }
         } catch {
-            pendingAuthorization = nil
+            clearPendingAuthorization()
             state = clientID.isEmpty ? .notConfigured : .disconnected
             errorMessage = error.localizedDescription
         }
     }
 
     func disconnect() {
-        pendingAuthorization = nil
+        clearPendingAuthorization()
         do {
             try credentialStore.delete()
             errorMessage = nil
@@ -246,6 +287,89 @@ final class SpotifyAccountController: ObservableObject {
             errorMessage = error.localizedDescription
         }
         state = clientID.isEmpty ? .notConfigured : .disconnected
+        resetLibraryState()
+    }
+
+    func refreshSavedState(for uri: String?, force: Bool = false) async {
+        guard isConnected, let uri, SpotifyItemReference(rawValue: uri) != nil else {
+            resetLibraryState(uri: uri)
+            return
+        }
+        if !force,
+           libraryItemURI == uri,
+           libraryItemState == .saved || libraryItemState == .notSaved,
+           let lastLibraryRefreshAt,
+           Date().timeIntervalSince(lastLibraryRefreshAt) < 15 {
+            return
+        }
+        guard !isLibraryUpdating else { return }
+
+        libraryItemURI = uri
+        libraryItemState = .loading
+        libraryErrorMessage = nil
+        do {
+            let token = try await validAccessToken()
+            var components = URLComponents(string: "https://api.spotify.com/v1/me/library/contains")!
+            components.queryItems = [URLQueryItem(name: "uris", value: uri)]
+            guard let url = components.url else { throw SpotifyAccountError.malformedLibraryResponse }
+            var request = URLRequest(url: url)
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            let (data, response) = try await transport.data(for: request)
+            guard (200..<300).contains(response.statusCode) else {
+                throw SpotifyAccountError.libraryRequestFailed(response.statusCode)
+            }
+            guard let saved = try JSONDecoder().decode([Bool].self, from: data).first else {
+                throw SpotifyAccountError.malformedLibraryResponse
+            }
+            guard libraryItemURI == uri else { return }
+            libraryItemState = saved ? .saved : .notSaved
+            lastLibraryRefreshAt = Date()
+        } catch {
+            guard libraryItemURI == uri else { return }
+            libraryItemState = .failed
+            libraryErrorMessage = error.localizedDescription
+        }
+    }
+
+    func toggleSavedState(for uri: String) async {
+        guard isConnected,
+              libraryItemURI == uri,
+              !isLibraryUpdating,
+              libraryItemState == .saved || libraryItemState == .notSaved else { return }
+
+        let previousState = libraryItemState
+        let willSave = previousState == .notSaved
+        libraryItemState = willSave ? .saved : .notSaved
+        libraryErrorMessage = nil
+        isLibraryUpdating = true
+        defer { isLibraryUpdating = false }
+
+        do {
+            let token = try await validAccessToken()
+            var components = URLComponents(string: "https://api.spotify.com/v1/me/library")!
+            components.queryItems = [URLQueryItem(name: "uris", value: uri)]
+            guard let url = components.url else { throw SpotifyAccountError.malformedLibraryResponse }
+            var request = URLRequest(url: url)
+            request.httpMethod = willSave ? "PUT" : "DELETE"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            let (_, response) = try await transport.data(for: request)
+            guard (200..<300).contains(response.statusCode) else {
+                throw SpotifyAccountError.libraryRequestFailed(response.statusCode)
+            }
+            lastLibraryRefreshAt = Date()
+        } catch {
+            guard libraryItemURI == uri else { return }
+            libraryItemState = previousState
+            libraryErrorMessage = error.localizedDescription
+        }
+    }
+
+    private func resetLibraryState(uri: String? = nil) {
+        libraryItemURI = uri
+        libraryItemState = .unavailable
+        libraryErrorMessage = nil
+        isLibraryUpdating = false
+        lastLibraryRefreshAt = nil
     }
 
     func validAccessToken() async throws -> String {
@@ -307,9 +431,37 @@ final class SpotifyAccountController: ObservableObject {
         return try JSONDecoder().decode(TokenResponse.self, from: data)
     }
 
-    private struct PendingAuthorization {
+    private func clearPendingAuthorization() {
+        pendingAuthorization = nil
+        defaults.removeObject(forKey: Keys.pendingAuthorization)
+    }
+
+    private static func loadPendingAuthorization(
+        from defaults: UserDefaults,
+        clientID: String
+    ) -> PendingAuthorization? {
+        guard let data = defaults.data(forKey: Keys.pendingAuthorization),
+              let authorization = try? JSONDecoder().decode(PendingAuthorization.self, from: data),
+              authorization.isValid(for: clientID) else {
+            defaults.removeObject(forKey: Keys.pendingAuthorization)
+            return nil
+        }
+        return authorization
+    }
+
+    private struct PendingAuthorization: Codable {
+        static let lifetime: TimeInterval = 10 * 60
+
         let verifier: String
         let state: String
+        let clientID: String
+        let createdAt: Date
+
+        func isValid(for clientID: String, now: Date = Date()) -> Bool {
+            self.clientID == clientID &&
+                now.timeIntervalSince(createdAt) >= 0 &&
+                now.timeIntervalSince(createdAt) <= Self.lifetime
+        }
     }
 
     private struct TokenResponse: Decodable {
@@ -339,6 +491,7 @@ final class SpotifyAccountController: ObservableObject {
 
     private enum Keys {
         static let clientID = "spotifyWebAPIClientID"
+        static let pendingAuthorization = "spotifyPendingAuthorization"
     }
 }
 
