@@ -3,12 +3,27 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let store = PlaybackStore()
+    let store: PlaybackStore
     private var statusBarCoordinator: StatusBarCoordinator?
 
     #if UI_TEST_HOST
     private var uiTestWindowController: NSWindowController?
     #endif
+
+    override init() {
+        #if UI_TEST_HOST
+        if let historyPath = ProcessInfo.processInfo.environment["MENUMUSIC_UI_TEST_HISTORY_FILE"] {
+            store = PlaybackStore(
+                history: PlaybackHistoryStore(fileURL: URL(fileURLWithPath: historyPath))
+            )
+        } else {
+            store = PlaybackStore()
+        }
+        #else
+        store = PlaybackStore()
+        #endif
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isUITestHost = ProcessInfo.processInfo.arguments.contains("--ui-test")
@@ -19,19 +34,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApplication.shared.activate(ignoringOtherApps: true)
             #if UI_TEST_HOST
             let showsMiniPlayer = ProcessInfo.processInfo.arguments.contains("--ui-test-mini")
-            let contentSize = showsMiniPlayer
-                ? NSSize(width: 320, height: 110)
-                : NSSize(width: 360, height: 500)
+            let showsHistory = ProcessInfo.processInfo.arguments.contains("--ui-test-history")
+            let contentSize = if showsMiniPlayer {
+                NSSize(width: 320, height: 110)
+            } else if showsHistory {
+                NSSize(width: 560, height: 560)
+            } else {
+                NSSize(width: 360, height: 500)
+            }
             let window = NSWindow(
                 contentRect: NSRect(origin: .zero, size: contentSize),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: false
             )
-            window.title = showsMiniPlayer ? "MenuMusic Mini Player UI Test" : "MenuMusic UI Test"
-            let rootView = showsMiniPlayer
-                ? AnyView(MiniPlayerView(store: store))
-                : AnyView(PlaybackPopoverView(store: store))
+            let windowTitle = if showsMiniPlayer {
+                "MenuMusic Mini Player UI Test"
+            } else if showsHistory {
+                "MenuMusic History UI Test"
+            } else {
+                "MenuMusic UI Test"
+            }
+            window.title = windowTitle
+            let rootView = if showsMiniPlayer {
+                AnyView(MiniPlayerView(store: store))
+            } else if showsHistory {
+                AnyView(PlaybackHistoryView(store: store))
+            } else {
+                AnyView(PlaybackPopoverView(store: store))
+            }
             let hostingController = NSHostingController(rootView: rootView)
             hostingController.sizingOptions = []
             window.contentViewController = hostingController

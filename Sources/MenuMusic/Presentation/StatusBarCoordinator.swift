@@ -8,6 +8,7 @@ final class StatusBarCoordinator: NSObject {
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
     private let miniPlayerController: MiniPlayerWindowController
+    private let historyController: PlaybackHistoryWindowController
     private let settingsController: SettingsWindowController
     private let volumeHUDController = SpotifyVolumeHUDController()
     private let mouseCaptureView = StatusBarMouseCaptureView(frame: .zero)
@@ -21,6 +22,7 @@ final class StatusBarCoordinator: NSObject {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "MenuMusicStatusItem"
         miniPlayerController = MiniPlayerWindowController(store: store)
+        historyController = PlaybackHistoryWindowController(store: store)
         settingsController = SettingsWindowController(store: store)
         super.init()
 
@@ -58,6 +60,7 @@ final class StatusBarCoordinator: NSObject {
             rootView: PlaybackPopoverView(
                 store: store,
                 showMiniPlayer: { [weak miniPlayerController] in miniPlayerController?.toggle() },
+                showHistory: { [weak historyController] in historyController?.show() },
                 showSettings: { [weak settingsController] in settingsController?.show() }
             )
         )
@@ -194,6 +197,7 @@ final class StatusBarCoordinator: NSObject {
         volumeHUDController.close()
         let menu = NSMenu()
         menu.addItem(withTitle: "Open Spotify", action: #selector(openSpotify), keyEquivalent: "")
+        menu.addItem(withTitle: "Playback History", action: #selector(showHistory), keyEquivalent: "h")
         menu.addItem(withTitle: "Show Mini Player", action: #selector(showMiniPlayer), keyEquivalent: "")
         menu.addItem(withTitle: "Settings", action: #selector(showSettings), keyEquivalent: ",")
         menu.addItem(.separator())
@@ -203,6 +207,7 @@ final class StatusBarCoordinator: NSObject {
     }
 
     @objc private func openSpotify() { store.openSpotify() }
+    @objc private func showHistory() { historyController.show() }
     @objc private func showMiniPlayer() { miniPlayerController.toggle() }
     @objc private func showSettings() { settingsController.show() }
     @objc private func quit() { NSApplication.shared.terminate(nil) }

@@ -14,6 +14,8 @@ final class PlaybackStore: ObservableObject {
         didSet { defaults.set(preferredVolumeTarget.rawValue, forKey: Keys.preferredVolumeTarget) }
     }
 
+    let history: PlaybackHistoryStore
+
     private let provider: any PlaybackProvider
     private let audioService: SystemAudioService
     private let defaults: UserDefaults
@@ -25,11 +27,13 @@ final class PlaybackStore: ObservableObject {
     init(
         provider: any PlaybackProvider = SpotifyPlaybackProvider(),
         audioService: SystemAudioService = SystemAudioService(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        history: PlaybackHistoryStore? = nil
     ) {
         self.provider = provider
         self.audioService = audioService
         self.defaults = defaults
+        self.history = history ?? PlaybackHistoryStore()
         permission = AutomationPermission(rawValue: defaults.string(forKey: Keys.automationPermission) ?? "") ?? .notRequested
         preferredVolumeTarget = PreferredVolumeTarget(rawValue: defaults.string(forKey: Keys.preferredVolumeTarget) ?? "") ?? .spotify
     }
@@ -70,6 +74,7 @@ final class PlaybackStore: ObservableObject {
         guard availability == .running else {
             phase = .unavailable
             snapshot = .idle
+            history.observe(.idle)
             errorMessage = availability == .notInstalled ? "Spotify is not installed." : nil
             return
         }
@@ -169,7 +174,15 @@ final class PlaybackStore: ObservableObject {
     }
 
     func openCurrentTrack() {
-        guard let url = snapshot.track?.preferredSpotifyURL else {
+        guard let track = snapshot.track else {
+            showTrackActionFeedback("Spotify link unavailable")
+            return
+        }
+        openTrack(track)
+    }
+
+    func openTrack(_ track: Track) {
+        guard let url = track.preferredSpotifyURL else {
             showTrackActionFeedback("Spotify link unavailable")
             return
         }
@@ -177,8 +190,15 @@ final class PlaybackStore: ObservableObject {
     }
 
     func copyCurrentTrack(_ field: TrackCopyField) {
-        guard let track = snapshot.track,
-              let value = field.value(for: track) else {
+        guard let track = snapshot.track else {
+            showTrackActionFeedback(field == .link ? "Spotify link unavailable" : "Nothing to copy")
+            return
+        }
+        copyTrack(track, field: field)
+    }
+
+    func copyTrack(_ track: Track, field: TrackCopyField) {
+        guard let value = field.value(for: track) else {
             showTrackActionFeedback(field == .link ? "Spotify link unavailable" : "Nothing to copy")
             return
         }
@@ -237,6 +257,7 @@ final class PlaybackStore: ObservableObject {
     private func apply(_ newSnapshot: PlaybackSnapshot) {
         snapshot = newSnapshot
         phase = newSnapshot.phase
+        history.observe(newSnapshot)
         setPermission(.authorized)
         errorMessage = nil
     }
@@ -266,8 +287,10 @@ final class PlaybackStore: ObservableObject {
 
     private func showTrackActionFeedback(_ message: String) {
         feedbackTask?.cancel()
-        trackActionFeedback = message
         feedbackTask = Task { [weak self] in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            self?.trackActionFeedback = message
             try? await Task.sleep(for: .seconds(1.4))
             guard !Task.isCancelled else { return }
             self?.trackActionFeedback = nil

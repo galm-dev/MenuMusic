@@ -39,7 +39,7 @@ struct PlayerCapabilities: Sendable, Equatable {
     )
 }
 
-struct Track: Sendable, Equatable {
+struct Track: Sendable, Equatable, Codable {
     var title: String
     var artist: String
     var album: String

@@ -7,6 +7,7 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 - menu bar popover with track, artist, album, artwork, progress, and seek;
 - play/pause, previous, and next;
 - track actions to open the current item in Spotify or copy its title, artist, album, combined credit, and Spotify link;
+- private local playback history with timestamps, search, period filters, track actions, and JSON export;
 - direct menu bar controls: middle click toggles playback, button 4 goes back, button 5 skips forward, vertical mouse or trackpad scrolling adjusts Spotify volume by 1% per line, and a horizontal two-finger swipe goes to the previous or next track;
 - compact Spotify volume HUD anchored below the menu bar item while scrolling;
 - clearly separated Spotify and Mac output volumes;
@@ -46,7 +47,8 @@ UI_TEST_HOST=1 ./scripts/build-app.sh debug
 ./dist/MenuMusic.app/Contents/MacOS/MenuMusic --ui-test
 ```
 
-Use `--ui-test --ui-test-mini` to host the compact mini player instead.
+Use `--ui-test --ui-test-mini` to host the compact mini player or `--ui-test --ui-test-history` to host playback history.
+Set `MENUMUSIC_UI_TEST_HISTORY_FILE` to load an isolated history fixture in the visual host.
 
 `UI_TEST_HOST` is compile-time-only and is absent from normal debug and release bundles.
 
@@ -58,7 +60,7 @@ The first connection is initiated only after clicking **Request Access**. macOS 
 
 ## Privacy
 
-MenuMusic stores preferences locally and performs no telemetry. Track metadata is never logged. The only network request made by the app is SwiftUI's HTTPS artwork load from the URL Spotify exposes.
+MenuMusic stores preferences and playback history locally and performs no telemetry. History can be exported explicitly from its window. The only network request made by the app is SwiftUI's HTTPS artwork load from the URL Spotify exposes.
 
 ## License
 

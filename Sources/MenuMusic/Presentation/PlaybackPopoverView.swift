@@ -4,6 +4,7 @@ import SwiftUI
 struct PlaybackPopoverView: View {
     @ObservedObject var store: PlaybackStore
     var showMiniPlayer: () -> Void = {}
+    var showHistory: () -> Void = {}
     var showSettings: () -> Void = {}
 
     @State private var seeking = false
@@ -322,6 +323,7 @@ struct PlaybackPopoverView: View {
             Spacer()
 
             Menu {
+                Button("Playback History", action: showHistory)
                 Button("Show Mini Player", action: showMiniPlayer)
                 Button("Settings", action: showSettings)
                 Divider()

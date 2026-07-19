@@ -2,20 +2,27 @@ import SwiftUI
 
 struct TrackActionsMenu: View {
     @ObservedObject var store: PlaybackStore
+    var track: Track?
     var compact = false
+
+    init(store: PlaybackStore, track: Track? = nil, compact: Bool = false) {
+        self.store = store
+        self.track = track
+        self.compact = compact
+    }
 
     var body: some View {
         Menu {
             Button("Open Track in Spotify", systemImage: "arrow.up.right.square") {
-                store.openCurrentTrack()
+                if let targetTrack { store.openTrack(targetTrack) }
             }
-            .disabled(store.snapshot.track?.preferredSpotifyURL == nil)
+            .disabled(targetTrack?.preferredSpotifyURL == nil)
 
             Divider()
 
             ForEach(TrackCopyField.allCases) { field in
                 Button(field.label, systemImage: field == .link ? "link" : "doc.on.doc") {
-                    store.copyCurrentTrack(field)
+                    if let targetTrack { store.copyTrack(targetTrack, field: field) }
                 }
                 .disabled(copyValue(for: field) == nil)
             }
@@ -28,14 +35,16 @@ struct TrackActionsMenu: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .disabled(store.snapshot.track == nil)
+        .disabled(targetTrack == nil)
         .help("Track actions")
         .accessibilityLabel("Track actions")
     }
 
     private func copyValue(for field: TrackCopyField) -> String? {
-        store.snapshot.track.flatMap(field.value)
+        targetTrack.flatMap(field.value)
     }
+
+    private var targetTrack: Track? { track ?? store.snapshot.track }
 }
 
 struct TrackActionFeedbackView: View {
