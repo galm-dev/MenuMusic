@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let showsMiniPlayer = ProcessInfo.processInfo.arguments.contains("--ui-test-mini")
             let showsExpandedMiniPlayer = ProcessInfo.processInfo.arguments.contains("--ui-test-mini-expanded")
             let showsHistory = ProcessInfo.processInfo.arguments.contains("--ui-test-history")
+            let showsSettings = ProcessInfo.processInfo.arguments.contains("--ui-test-settings")
             if showsMiniPlayer {
                 let testDefaults = UserDefaults(suiteName: "MenuMusicMiniPlayerUITest.\(UUID().uuidString)")!
                 let presentation = MiniPlayerPresentationState(
@@ -66,6 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             let contentSize = if showsHistory {
                 NSSize(width: 560, height: 560)
+            } else if showsSettings {
+                NSSize(width: 480, height: 360)
             } else {
                 NSSize(width: 360, height: 500)
             }
@@ -77,12 +80,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
             let windowTitle = if showsHistory {
                 "MenuMusic History UI Test"
+            } else if showsSettings {
+                "MenuMusic Settings UI Test"
             } else {
                 "MenuMusic UI Test"
             }
             window.title = windowTitle
             let rootView = if showsHistory {
                 AnyView(PlaybackHistoryView(store: store))
+            } else if showsSettings {
+                AnyView(
+                    SettingsView(
+                        store: store,
+                        launchAtLogin: LaunchAtLoginController(service: UITestLaunchAtLoginService())
+                    )
+                )
             } else {
                 AnyView(PlaybackPopoverView(store: store))
             }
@@ -98,6 +110,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 }
+
+#if UI_TEST_HOST
+@MainActor
+private final class UITestLaunchAtLoginService: LaunchAtLoginServicing {
+    var status: LaunchAtLoginStatus = .disabled
+
+    func setEnabled(_ enabled: Bool) {
+        status = enabled ? .enabled : .disabled
+    }
+
+    func openSettings() {}
+}
+#endif
 
 @main
 struct MenuMusicApp: App {

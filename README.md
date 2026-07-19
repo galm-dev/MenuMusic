@@ -13,6 +13,7 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 - clearly separated Spotify and Mac output volumes;
 - explicit Spotify Automation onboarding;
 - floating mini player with compact/expanded modes, always-on-top pinning, remembered position/size, keyboard controls, sharing, and history access;
+- native Launch at Login control with approval status in Settings;
 - adaptive polling and optimistic play/pause feedback;
 - empty, permission, and transient-error states.
 
@@ -47,7 +48,7 @@ UI_TEST_HOST=1 ./scripts/build-app.sh debug
 ./dist/MenuMusic.app/Contents/MacOS/MenuMusic --ui-test
 ```
 
-Use `--ui-test --ui-test-mini` to host the compact mini player, add `--ui-test-mini-expanded` for its expanded mode, or use `--ui-test --ui-test-history` to host playback history.
+Use `--ui-test --ui-test-mini` to host the compact mini player, add `--ui-test-mini-expanded` for its expanded mode, use `--ui-test --ui-test-history` for playback history, or `--ui-test --ui-test-settings` for Settings.
 Set `MENUMUSIC_UI_TEST_HISTORY_FILE` to load an isolated history fixture in the visual host.
 
 `UI_TEST_HOST` is compile-time-only and is absent from normal debug and release bundles.
