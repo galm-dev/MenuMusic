@@ -37,16 +37,20 @@ struct StatusBarScrollAccumulator {
     private var preciseVerticalRemainder = 0.0
     private var horizontalDistance = 0.0
     private var didNavigate = false
+    private var didAdjustDiscreteWheel = false
 
     mutating func resetGesture() {
         preciseVerticalRemainder = 0
         horizontalDistance = 0
         didNavigate = false
+        didAdjustDiscreteWheel = false
     }
 
     mutating func spotifyVolumeDelta(verticalDelta: Double, isPrecise: Bool) -> Double {
         guard verticalDelta != 0 else { return 0 }
         if !isPrecise {
+            guard !didAdjustDiscreteWheel else { return 0 }
+            didAdjustDiscreteWheel = true
             return (verticalDelta > 0 ? 1 : -1) * StatusBarScroll.volumeStep
         }
 
