@@ -21,8 +21,12 @@ final class StatusBarCoordinator: NSObject {
         self.store = store
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "MenuMusicStatusItem"
-        miniPlayerController = MiniPlayerWindowController(store: store)
-        historyController = PlaybackHistoryWindowController(store: store)
+        let historyController = PlaybackHistoryWindowController(store: store)
+        self.historyController = historyController
+        miniPlayerController = MiniPlayerWindowController(
+            store: store,
+            showHistory: { [weak historyController] in historyController?.show() }
+        )
         settingsController = SettingsWindowController(store: store)
         super.init()
 

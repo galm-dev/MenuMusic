@@ -91,3 +91,20 @@ import Testing
     #expect(history.entries.map(\.track.title) == ["Next Song", "Song"])
     #expect(PlaybackHistoryStore(fileURL: fileURL).entries == history.entries)
 }
+
+@Test @MainActor func miniPlayerPresentationPreferencesPersist() {
+    let suite = "MiniPlayerPresentationStateTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let state = MiniPlayerPresentationState(defaults: defaults)
+    state.isExpanded = true
+    state.isPinned = true
+    state.saveExpandedSize(CGSize(width: 444, height: 333))
+
+    let restored = MiniPlayerPresentationState(defaults: defaults)
+    #expect(restored.isExpanded)
+    #expect(restored.isPinned)
+    #expect(restored.expandedSize.width == 444)
+    #expect(restored.expandedSize.height == 333)
+}

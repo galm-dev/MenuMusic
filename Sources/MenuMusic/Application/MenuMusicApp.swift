@@ -8,14 +8,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     #if UI_TEST_HOST
     private var uiTestWindowController: NSWindowController?
+    private var uiTestAuxiliaryWindowController: NSWindowController?
     #endif
 
     override init() {
         #if UI_TEST_HOST
-        if let historyPath = ProcessInfo.processInfo.environment["MENUMUSIC_UI_TEST_HISTORY_FILE"] {
+        let processInfo = ProcessInfo.processInfo
+        if let historyPath = processInfo.environment["MENUMUSIC_UI_TEST_HISTORY_FILE"] {
             store = PlaybackStore(
                 history: PlaybackHistoryStore(fileURL: URL(fileURLWithPath: historyPath))
             )
+        } else if processInfo.arguments.contains("--ui-test") {
+            let historyURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("MenuMusicUITest-\(UUID().uuidString)", isDirectory: true)
+                .appendingPathComponent("history.json")
+            store = PlaybackStore(history: PlaybackHistoryStore(fileURL: historyURL))
         } else {
             store = PlaybackStore()
         }
@@ -34,10 +41,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApplication.shared.activate(ignoringOtherApps: true)
             #if UI_TEST_HOST
             let showsMiniPlayer = ProcessInfo.processInfo.arguments.contains("--ui-test-mini")
+            let showsExpandedMiniPlayer = ProcessInfo.processInfo.arguments.contains("--ui-test-mini-expanded")
             let showsHistory = ProcessInfo.processInfo.arguments.contains("--ui-test-history")
-            let contentSize = if showsMiniPlayer {
-                NSSize(width: 320, height: 110)
-            } else if showsHistory {
+            if showsMiniPlayer {
+                let testDefaults = UserDefaults(suiteName: "MenuMusicMiniPlayerUITest.\(UUID().uuidString)")!
+                let presentation = MiniPlayerPresentationState(
+                    defaults: testDefaults,
+                    initialExpanded: showsExpandedMiniPlayer,
+                    initialPinned: false,
+                    persistsChanges: false
+                )
+                let historyController = PlaybackHistoryWindowController(store: store)
+                let controller = MiniPlayerWindowController(
+                    store: store,
+                    presentation: presentation,
+                    frameAutosaveName: "",
+                    showHistory: { [weak historyController] in historyController?.show() }
+                )
+                uiTestWindowController = controller
+                uiTestAuxiliaryWindowController = historyController
+                controller.toggle()
+                return
+            }
+
+            let contentSize = if showsHistory {
                 NSSize(width: 560, height: 560)
             } else {
                 NSSize(width: 360, height: 500)
@@ -48,17 +75,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 backing: .buffered,
                 defer: false
             )
-            let windowTitle = if showsMiniPlayer {
-                "MenuMusic Mini Player UI Test"
-            } else if showsHistory {
+            let windowTitle = if showsHistory {
                 "MenuMusic History UI Test"
             } else {
                 "MenuMusic UI Test"
             }
             window.title = windowTitle
-            let rootView = if showsMiniPlayer {
-                AnyView(MiniPlayerView(store: store))
-            } else if showsHistory {
+            let rootView = if showsHistory {
                 AnyView(PlaybackHistoryView(store: store))
             } else {
                 AnyView(PlaybackPopoverView(store: store))
