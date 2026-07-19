@@ -13,7 +13,7 @@ final class PlaybackHistoryWindowController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "Playback History"
+        window.title = L10n.string("Playback History")
         window.isReleasedWhenClosed = false
         window.contentViewController = hostingController
         window.setContentSize(NSSize(width: 560, height: 560))

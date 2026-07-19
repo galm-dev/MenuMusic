@@ -64,7 +64,7 @@ final class StatusBarCoordinator: NSObject {
 
     private func configurePopover() {
         popover.behavior = .transient
-        popover.animates = true
+        popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let hostingController = NSHostingController(
             rootView: PlaybackPopoverView(
                 store: store,
@@ -90,7 +90,7 @@ final class StatusBarCoordinator: NSObject {
         let isPlaying = phase == .playing
         button.image = NSImage(
             systemSymbolName: isPlaying ? "music.note" : "music.note.list",
-            accessibilityDescription: isPlaying ? "Spotify is playing" : "Spotify playback"
+            accessibilityDescription: L10n.string(isPlaying ? "Spotify is playing" : "Spotify playback")
         )
         button.image?.isTemplate = true
         let title = switch phase {
@@ -111,15 +111,15 @@ final class StatusBarCoordinator: NSObject {
         switch phase {
         case .playing, .paused:
             guard let track = snapshot.track else { return "MenuMusic" }
-            return "\(track.title) — \(track.artist)\nScroll: Spotify volume · Swipe: previous/next"
+            return "\(track.title) — \(track.artist)\n\(L10n.string("Scroll: Spotify volume · Swipe: previous/next"))"
         case .permissionRequired:
-            return "MenuMusic needs Spotify Automation access"
+            return L10n.string("MenuMusic needs Spotify Automation access")
         case .unavailable:
-            return "Spotify is not running"
+            return L10n.string("Spotify is not running")
         case .idle:
-            return "Nothing playing"
+            return L10n.string("Nothing playing")
         case .transientError:
-            return "Spotify is not responding"
+            return L10n.string("Spotify is not responding")
         }
     }
 
@@ -205,12 +205,12 @@ final class StatusBarCoordinator: NSObject {
     private func showContextMenu(from button: NSStatusBarButton) {
         volumeHUDController.close()
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open Spotify", action: #selector(openSpotify), keyEquivalent: "")
-        menu.addItem(withTitle: "Playback History", action: #selector(showHistory), keyEquivalent: "h")
-        menu.addItem(withTitle: "Show Mini Player", action: #selector(showMiniPlayer), keyEquivalent: "")
-        menu.addItem(withTitle: "Settings", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(withTitle: L10n.string("Open Spotify"), action: #selector(openSpotify), keyEquivalent: "")
+        menu.addItem(withTitle: L10n.string("Playback History"), action: #selector(showHistory), keyEquivalent: "h")
+        menu.addItem(withTitle: L10n.string("Show Mini Player"), action: #selector(showMiniPlayer), keyEquivalent: "")
+        menu.addItem(withTitle: L10n.string("Settings"), action: #selector(showSettings), keyEquivalent: ",")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit MenuMusic", action: #selector(quit), keyEquivalent: "q")
+        menu.addItem(withTitle: L10n.string("Quit MenuMusic"), action: #selector(quit), keyEquivalent: "q")
         for item in menu.items where item.action != nil { item.target = self }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
     }

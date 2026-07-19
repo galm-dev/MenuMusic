@@ -102,21 +102,21 @@ enum TrackCopyField: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .title: "Copy Title"
-        case .artist: "Copy Artist"
-        case .titleAndArtist: "Copy Song & Artist"
-        case .album: "Copy Album"
-        case .link: "Copy Spotify Link"
+        case .title: L10n.string("Copy Title")
+        case .artist: L10n.string("Copy Artist")
+        case .titleAndArtist: L10n.string("Copy Song & Artist")
+        case .album: L10n.string("Copy Album")
+        case .link: L10n.string("Copy Spotify Link")
         }
     }
 
     var confirmation: String {
         switch self {
-        case .title: "Title copied"
-        case .artist: "Artist copied"
-        case .titleAndArtist: "Song and artist copied"
-        case .album: "Album copied"
-        case .link: "Spotify link copied"
+        case .title: L10n.string("Title copied")
+        case .artist: L10n.string("Artist copied")
+        case .titleAndArtist: L10n.string("Song and artist copied")
+        case .album: L10n.string("Album copied")
+        case .link: L10n.string("Spotify link copied")
         }
     }
 
@@ -177,7 +177,7 @@ enum PreferredVolumeTarget: String, CaseIterable, Identifiable, Sendable {
     case macOutput
 
     var id: Self { self }
-    var label: String { self == .spotify ? "Spotify" : "Mac output" }
+    var label: String { self == .spotify ? "Spotify" : L10n.string("Mac output") }
 }
 
 enum PlaybackProviderError: LocalizedError, Sendable, Equatable {
@@ -189,11 +189,11 @@ enum PlaybackProviderError: LocalizedError, Sendable, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .permissionDenied: "Automation permission was denied."
-        case .notRunning: "Spotify is not running."
-        case .notResponding: "Spotify is not responding."
-        case .malformedResponse: "Spotify returned an unexpected response."
-        case .commandFailed: "The command could not be completed."
+        case .permissionDenied: L10n.string("Automation permission was denied.")
+        case .notRunning: L10n.string("Spotify is not running.")
+        case .notResponding: L10n.string("Spotify is not responding.")
+        case .malformedResponse: L10n.string("Spotify returned an unexpected response.")
+        case .commandFailed: L10n.string("The command could not be completed.")
         }
     }
 }

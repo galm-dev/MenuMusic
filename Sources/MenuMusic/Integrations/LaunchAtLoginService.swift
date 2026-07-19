@@ -10,10 +10,10 @@ enum LaunchAtLoginStatus: Sendable, Equatable {
 
     var label: String {
         switch self {
-        case .disabled: "Off"
-        case .enabled: "On"
-        case .requiresApproval: "Requires Approval"
-        case .unavailable: "Unavailable"
+        case .disabled: L10n.string("Off")
+        case .enabled: L10n.string("On")
+        case .requiresApproval: L10n.string("Requires Approval")
+        case .unavailable: L10n.string("Unavailable")
         }
     }
 }

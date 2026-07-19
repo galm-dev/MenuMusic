@@ -40,7 +40,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "MenuMusic Mini Player"
+        window.title = L10n.string("MenuMusic Mini Player")
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -172,7 +172,10 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
             width: targetFrameSize.width,
             height: targetFrameSize.height
         )
-        window.setFrame(targetFrame, display: true, animate: animated && window.isVisible)
+        let shouldAnimate = animated
+            && window.isVisible
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        window.setFrame(targetFrame, display: true, animate: shouldAnimate)
     }
 
     private func installKeyMonitor() {

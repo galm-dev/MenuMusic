@@ -12,6 +12,7 @@ struct PlaybackPopoverView: View {
     @State private var seekGeneration = 0
     @State private var draftSpotifyVolume: Double?
     @State private var draftSystemVolume: Double?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -42,7 +43,7 @@ struct PlaybackPopoverView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.18), value: store.trackActionFeedback)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: store.trackActionFeedback)
         .task { store.start() }
     }
 
@@ -74,7 +75,7 @@ struct PlaybackPopoverView: View {
                 .padding(.horizontal, 18)
 
             HStack(spacing: 9) {
-                Button(store.permission == .denied ? "Request Again" : "Request Access") {
+                Button(L10n.string(store.permission == .denied ? "Request Again" : "Request Access")) {
                     Task { await store.requestAccess() }
                 }
                 .buttonStyle(.borderedProminent)
@@ -168,12 +169,12 @@ struct PlaybackPopoverView: View {
             ArtworkView(url: store.snapshot.track?.artworkURL, size: MenuMusicStyle.artworkSize)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(store.snapshot.track?.title ?? "Nothing playing")
+                Text(store.snapshot.track?.title ?? L10n.string("Nothing playing"))
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(2)
                     .foregroundStyle(.primary)
 
-                Text(store.snapshot.track?.artist ?? "Pick a track in Spotify to get started.")
+                Text(store.snapshot.track?.artist ?? L10n.string("Pick a track in Spotify to get started."))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(hasTrack ? 1 : 2)
@@ -207,6 +208,13 @@ struct PlaybackPopoverView: View {
             .tint(store.phase == .playing || seeking ? MenuMusicStyle.accent : Color.secondary)
             .disabled(!hasTrack || !store.snapshot.capabilities.canSeek || store.phase == .transientError)
             .accessibilityLabel("Playback position")
+            .accessibilityValue(
+                L10n.format(
+                    "%@ of %@",
+                    DurationFormatter.string(from: seeking ? draftPosition : store.snapshot.position),
+                    DurationFormatter.string(from: store.snapshot.track?.duration ?? 0)
+                )
+            )
 
             HStack {
                 Text(DurationFormatter.string(from: hasTrack ? (seeking ? draftPosition : store.snapshot.position) : 0))
@@ -250,7 +258,7 @@ struct PlaybackPopoverView: View {
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .frame(width: 14)
-                Text(label)
+                Text(L10n.string(label))
                     .font(.system(size: 11.5, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -275,7 +283,8 @@ struct PlaybackPopoverView: View {
             .controlSize(.small)
             .tint(enabled ? MenuMusicStyle.accent : Color.secondary)
             .disabled(!enabled)
-            .accessibilityLabel("\(label) volume")
+            .accessibilityLabel(L10n.format("%@ volume", label))
+            .accessibilityValue(L10n.format("%d percent", Int((displayedValue * 100).rounded())))
 
             Text(enabled ? "\(Int((displayedValue * 100).rounded()))%" : "—")
                 .font(.system(size: 11).monospacedDigit())
@@ -283,7 +292,11 @@ struct PlaybackPopoverView: View {
                 .frame(width: 34, alignment: .trailing)
         }
         .frame(height: 34)
-        .help(enabled ? "Adjust \(label) volume" : "Volume is controlled by this output device")
+        .help(
+            enabled
+                ? L10n.format("Adjust %@ volume", label)
+                : L10n.string("Volume is controlled by this output device")
+        )
     }
 
     private var inlineErrorBanner: some View {
@@ -291,7 +304,7 @@ struct PlaybackPopoverView: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11))
                 .foregroundStyle(.orange)
-            Text(store.errorMessage ?? "Spotify isn't responding.")
+            Text(store.errorMessage ?? L10n.string("Spotify isn't responding."))
                 .font(.system(size: 11.5, weight: .medium))
                 .lineLimit(1)
             Spacer(minLength: 6)
@@ -354,15 +367,15 @@ struct PlaybackPopoverView: View {
         VStack(spacing: 0) {
             stateSymbol(symbol)
                 .padding(.bottom, 14)
-            Text(title)
+            Text(L10n.string(title))
                 .font(.system(size: 14, weight: .semibold))
-            Text(detail)
+            Text(L10n.string(detail))
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
                 .padding(.top, 7)
-            Button(actionTitle, action: action)
+            Button(L10n.string(actionTitle), action: action)
                 .buttonStyle(.borderedProminent)
                 .tint(MenuMusicStyle.accent)
                 .padding(.top, 16)

@@ -47,6 +47,7 @@ struct SettingsView: View {
                 .foregroundStyle(.white)
                 .frame(width: 48, height: 48)
                 .background(MenuMusicStyle.accent.gradient, in: RoundedRectangle(cornerRadius: 14))
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("Setup & Diagnostics")
@@ -149,7 +150,12 @@ struct SettingsView: View {
     private var diagnosticsSection: some View {
         SettingsCard(
             title: "Support snapshot",
-            subtitle: "Version \(diagnostics.version) (\(diagnostics.build)) · \(diagnostics.operatingSystem)"
+            subtitle: L10n.format(
+                "Version %@ (%@) · %@",
+                diagnostics.version,
+                diagnostics.build,
+                diagnostics.operatingSystem
+            )
         ) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("The report excludes account tokens, playback history, track titles, usernames, and file paths.")
@@ -169,6 +175,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(MenuMusicStyle.accent)
+                    .keyboardShortcut("d", modifiers: [.command, .shift])
 
                     if let feedback = diagnostics.copyFeedback {
                         Label(feedback, systemImage: "checkmark.circle.fill")
@@ -302,10 +309,10 @@ private struct SettingsCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text(L10n.string(title))
                     .font(.headline)
                 if let subtitle {
-                    Text(subtitle)
+                    Text(L10n.string(subtitle))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -331,17 +338,32 @@ private struct DiagnosticsStatusRow: View {
     var action: (() -> Void)?
 
     var body: some View {
+        Group {
+            if action == nil {
+                rowContent
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.string(title))
+                    .accessibilityValue(L10n.string(status))
+                    .accessibilityHint(L10n.string(detail))
+            } else {
+                rowContent
+            }
+        }
+    }
+
+    private var rowContent: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 30, height: 30)
                 .background(tint.opacity(0.14), in: Circle())
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(L10n.string(title))
                     .font(.callout.weight(.medium))
-                Text(detail)
+                Text(L10n.string(detail))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -350,10 +372,10 @@ private struct DiagnosticsStatusRow: View {
             Spacer(minLength: 10)
 
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
+                Button(L10n.string(actionTitle), action: action)
                     .controlSize(.small)
             } else {
-                Text(status)
+                Text(L10n.string(status))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(tint)
                     .padding(.horizontal, 8)

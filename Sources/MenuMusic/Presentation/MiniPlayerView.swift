@@ -7,6 +7,7 @@ struct MiniPlayerView: View {
 
     @State private var seeking = false
     @State private var draftPosition = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -24,7 +25,7 @@ struct MiniPlayerView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.18), value: store.trackActionFeedback)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: store.trackActionFeedback)
         .task { store.start() }
     }
 
@@ -33,7 +34,7 @@ struct MiniPlayerView: View {
             ArtworkView(url: store.snapshot.track?.artworkURL, size: 62)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 2) {
-                    Text(store.snapshot.track?.title ?? "Nothing playing")
+                    Text(store.snapshot.track?.title ?? L10n.string("Nothing playing"))
                         .font(.system(size: 12.5, weight: .semibold))
                         .lineLimit(1)
                     Spacer(minLength: 2)
@@ -48,6 +49,8 @@ struct MiniPlayerView: View {
                     .tint(store.phase == .playing ? MenuMusicStyle.accent : Color.secondary)
                     .controlSize(.mini)
                     .padding(.top, 2)
+                    .accessibilityLabel("Playback position")
+                    .accessibilityValue(playbackPositionAccessibilityValue)
                 PlaybackControls(
                     store: store,
                     compact: true,
@@ -68,7 +71,7 @@ struct MiniPlayerView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .top, spacing: 4) {
-                        Text(store.snapshot.track?.title ?? "Nothing playing")
+                        Text(store.snapshot.track?.title ?? L10n.string("Nothing playing"))
                             .font(.system(size: 15, weight: .semibold))
                             .lineLimit(2)
                         Spacer(minLength: 4)
@@ -78,7 +81,7 @@ struct MiniPlayerView: View {
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    Text(store.snapshot.track?.album ?? "Choose a track in Spotify")
+                    Text(store.snapshot.track?.album ?? L10n.string("Choose a track in Spotify"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
@@ -145,6 +148,7 @@ struct MiniPlayerView: View {
             .tint(store.phase == .playing || seeking ? MenuMusicStyle.accent : Color.secondary)
             .disabled(store.snapshot.track == nil || !store.snapshot.capabilities.canSeek)
             .accessibilityLabel("Playback position")
+            .accessibilityValue(playbackPositionAccessibilityValue)
 
             HStack {
                 Text(DurationFormatter.string(from: seeking ? draftPosition : store.snapshot.position))
@@ -183,9 +187,9 @@ struct MiniPlayerView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(presentation.isPinned ? MenuMusicStyle.accent : Color.secondary)
-            .help(presentation.isPinned ? "Keep above other windows: On" : "Keep above other windows: Off")
-            .accessibilityLabel("Keep above other windows")
-            .accessibilityValue(presentation.isPinned ? "On" : "Off")
+            .help(L10n.string(presentation.isPinned ? "Keep above other windows: On" : "Keep above other windows: Off"))
+            .accessibilityLabel(L10n.string("Keep above other windows"))
+            .accessibilityValue(L10n.string(presentation.isPinned ? "On" : "Off"))
 
             Button {
                 presentation.isExpanded.toggle()
@@ -197,8 +201,16 @@ struct MiniPlayerView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .help(presentation.isExpanded ? "Use compact player" : "Expand player")
-            .accessibilityLabel(presentation.isExpanded ? "Use compact player" : "Expand player")
+            .help(L10n.string(presentation.isExpanded ? "Use compact player" : "Expand player"))
+            .accessibilityLabel(L10n.string(presentation.isExpanded ? "Use compact player" : "Expand player"))
         }
+    }
+
+    private var playbackPositionAccessibilityValue: String {
+        L10n.format(
+            "%@ of %@",
+            DurationFormatter.string(from: seeking ? draftPosition : store.snapshot.position),
+            DurationFormatter.string(from: store.snapshot.track?.duration ?? 0)
+        )
     }
 }

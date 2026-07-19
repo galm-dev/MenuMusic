@@ -7,15 +7,15 @@ struct PlaybackControls: View {
 
     var body: some View {
         HStack(spacing: compact ? 14 : 20) {
-            control("backward.fill", label: "Previous track", primary: false) { await store.previous() }
+            control("backward.fill", label: L10n.string("Previous track"), primary: false) { await store.previous() }
             control(
                 store.phase == .playing ? "pause.fill" : "play.fill",
-                label: store.phase == .playing ? "Pause" : "Play",
+                label: L10n.string(store.phase == .playing ? "Pause" : "Play"),
                 primary: true
             ) {
                 await store.playPause()
             }
-            control("forward.fill", label: "Next track", primary: false) { await store.next() }
+            control("forward.fill", label: L10n.string("Next track"), primary: false) { await store.next() }
         }
         .disabled(!store.isPlayerAvailable || !enabled)
     }

@@ -102,6 +102,6 @@ private struct SpotifyVolumeHUDView: View {
         .background(MenuMusicSurface())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Spotify volume")
-        .accessibilityValue("\(Int((model.volume * 100).rounded())) percent")
+        .accessibilityValue(L10n.format("%d percent", Int((model.volume * 100).rounded())))
     }
 }

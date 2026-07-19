@@ -9,9 +9,9 @@ enum MenuBarVisibility: Sendable, Equatable {
 
     var reportValue: String {
         switch self {
-        case .unknown: "Unknown"
-        case .visible: "Visible"
-        case .hidden: "Not visible"
+        case .unknown: L10n.string("Unknown")
+        case .visible: L10n.string("Visible")
+        case .hidden: L10n.string("Not visible")
         }
     }
 }
@@ -64,18 +64,18 @@ final class AppDiagnosticsController: ObservableObject {
         playbackPhase: PlaybackPhase,
         launchAtLogin: LaunchAtLoginStatus
     ) -> String {
-        """
-        MenuMusic Diagnostics
-        Version: \(version) (\(build))
-        macOS: \(operatingSystem)
-        Spotify: \(availability.reportValue)
-        Automation: \(automationPermission.reportValue)
-        Playback: \(playbackPhase.rawValue)
-        Menu bar item: \(menuBarVisibility.reportValue)
-        Launch at login: \(launchAtLogin.label)
-        Input controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe
-        Privacy: No account tokens, playback history, track titles, usernames, or file paths included
-        """
+        L10n.format(
+            "diagnostics.report",
+            fallback: Self.englishReportFormat,
+            version,
+            build,
+            operatingSystem,
+            availability.reportValue,
+            automationPermission.reportValue,
+            playbackPhase.rawValue,
+            menuBarVisibility.reportValue,
+            launchAtLogin.label
+        )
     }
 
     func copyReport(
@@ -94,7 +94,7 @@ final class AppDiagnosticsController: ObservableObject {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         let didCopy = pasteboard.setString(value, forType: .string)
-        showFeedback(didCopy ? "Diagnostics copied" : "Copy failed")
+        showFeedback(L10n.string(didCopy ? "Diagnostics copied" : "Copy failed"))
     }
 
     private func showFeedback(_ message: String) {
@@ -106,15 +106,28 @@ final class AppDiagnosticsController: ObservableObject {
             self?.copyFeedback = nil
         }
     }
+
+    private static let englishReportFormat = """
+    MenuMusic Diagnostics
+    Version: %@ (%@)
+    macOS: %@
+    Spotify: %@
+    Automation: %@
+    Playback: %@
+    Menu bar item: %@
+    Launch at login: %@
+    Input controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe
+    Privacy: No account tokens, playback history, track titles, usernames, or file paths included
+    """
 }
 
 private extension PlayerAvailability {
     var reportValue: String {
         switch self {
-        case .unknown: "Checking"
-        case .notInstalled: "Not installed"
-        case .notRunning: "Installed, not running"
-        case .running: "Installed and running"
+        case .unknown: L10n.string("Checking")
+        case .notInstalled: L10n.string("Not installed")
+        case .notRunning: L10n.string("Installed, not running")
+        case .running: L10n.string("Installed and running")
         }
     }
 }
@@ -122,9 +135,9 @@ private extension PlayerAvailability {
 private extension AutomationPermission {
     var reportValue: String {
         switch self {
-        case .notRequested: "Not requested"
-        case .authorized: "Authorized"
-        case .denied: "Denied"
+        case .notRequested: L10n.string("Not requested")
+        case .authorized: L10n.string("Authorized")
+        case .denied: L10n.string("Denied")
         }
     }
 }

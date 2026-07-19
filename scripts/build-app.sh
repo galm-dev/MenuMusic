@@ -18,6 +18,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/MenuMusic" "$APP/Contents/MacOS/MenuMusic"
 cp "$ROOT/SupportingFiles/Info.plist" "$APP/Contents/Info.plist"
+for LOCALIZATION in "$ROOT"/SupportingFiles/*.lproj; do
+  ditto "$LOCALIZATION" "$APP/Contents/Resources/$(basename "$LOCALIZATION")"
+done
 
 codesign --force --deep --sign - \
   --requirements "$SIGNING_REQUIREMENT" \

@@ -15,7 +15,7 @@ final class SettingsWindowController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "MenuMusic Settings"
+        window.title = L10n.string("MenuMusic Settings")
         window.isReleasedWhenClosed = false
         window.contentViewController = hostingController
         window.setContentSize(NSSize(width: 560, height: 620))

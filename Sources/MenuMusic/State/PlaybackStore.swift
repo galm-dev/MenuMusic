@@ -77,7 +77,7 @@ final class PlaybackStore: ObservableObject {
             phase = .unavailable
             snapshot = .idle
             history.observe(.idle)
-            errorMessage = availability == .notInstalled ? "Spotify is not installed." : nil
+            errorMessage = availability == .notInstalled ? L10n.string("Spotify is not installed.") : nil
             return
         }
         guard permission != .notRequested else {
@@ -177,7 +177,7 @@ final class PlaybackStore: ObservableObject {
 
     func openCurrentTrack() {
         guard let track = snapshot.track else {
-            showTrackActionFeedback("Spotify link unavailable")
+            showTrackActionFeedback(L10n.string("Spotify link unavailable"))
             return
         }
         openTrack(track)
@@ -185,7 +185,7 @@ final class PlaybackStore: ObservableObject {
 
     func openTrack(_ track: Track) {
         guard let url = track.preferredSpotifyURL else {
-            showTrackActionFeedback("Spotify link unavailable")
+            showTrackActionFeedback(L10n.string("Spotify link unavailable"))
             return
         }
         NSWorkspace.shared.open(url)
@@ -193,7 +193,7 @@ final class PlaybackStore: ObservableObject {
 
     func copyCurrentTrack(_ field: TrackCopyField) {
         guard let track = snapshot.track else {
-            showTrackActionFeedback(field == .link ? "Spotify link unavailable" : "Nothing to copy")
+            showTrackActionFeedback(L10n.string(field == .link ? "Spotify link unavailable" : "Nothing to copy"))
             return
         }
         copyTrack(track, field: field)
@@ -201,13 +201,13 @@ final class PlaybackStore: ObservableObject {
 
     func copyTrack(_ track: Track, field: TrackCopyField) {
         guard let value = field.value(for: track) else {
-            showTrackActionFeedback(field == .link ? "Spotify link unavailable" : "Nothing to copy")
+            showTrackActionFeedback(L10n.string(field == .link ? "Spotify link unavailable" : "Nothing to copy"))
             return
         }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         guard pasteboard.setString(value, forType: .string) else {
-            showTrackActionFeedback("Copy failed")
+            showTrackActionFeedback(L10n.string("Copy failed"))
             return
         }
         showTrackActionFeedback(field.confirmation)
@@ -228,7 +228,7 @@ final class PlaybackStore: ObservableObject {
             guard requestedRevision == playbackRevision else { return }
             setPermission(.denied)
             phase = .permissionRequired
-            errorMessage = "Automation access is required to control Spotify."
+            errorMessage = L10n.string("Automation access is required to control Spotify.")
         } catch {
             guard requestedRevision == playbackRevision else { return }
             phase = .transientError

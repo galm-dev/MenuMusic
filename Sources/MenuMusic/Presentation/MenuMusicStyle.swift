@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum MenuMusicStyle {
@@ -5,7 +6,14 @@ enum MenuMusicStyle {
     static let contentInset: CGFloat = 16
     static let artworkSize: CGFloat = 84
     static let artworkRadius: CGFloat = 9
-    static let accent = Color(red: 0.34, green: 0.72, blue: 0.55)
+    static let accent = Color(
+        nsColor: NSColor(name: "MenuMusicAccent") { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark
+                ? NSColor(srgbRed: 0.34, green: 0.76, blue: 0.55, alpha: 1)
+                : NSColor(srgbRed: 0.05, green: 0.45, blue: 0.27, alpha: 1)
+        }
+    )
 }
 
 struct MenuMusicSurface: View {

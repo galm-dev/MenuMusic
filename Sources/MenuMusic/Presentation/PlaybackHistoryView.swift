@@ -9,6 +9,7 @@ struct PlaybackHistoryView: View {
     @State private var query = ""
     @State private var range = HistoryRange.all
     @State private var exportFeedback: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(store: PlaybackStore) {
         self.store = store
@@ -22,9 +23,9 @@ struct PlaybackHistoryView: View {
 
             if filteredEntries.isEmpty {
                 ContentUnavailableView {
-                    Label(emptyTitle, systemImage: query.isEmpty ? "clock.arrow.circlepath" : "magnifyingglass")
+                    Label(L10n.string(emptyTitle), systemImage: query.isEmpty ? "clock.arrow.circlepath" : "magnifyingglass")
                 } description: {
-                    Text(emptyDetail)
+                    Text(L10n.string(emptyDetail))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -53,8 +54,8 @@ struct PlaybackHistoryView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.18), value: store.trackActionFeedback)
-        .animation(.easeOut(duration: 0.18), value: exportFeedback)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: store.trackActionFeedback)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: exportFeedback)
     }
 
     private var header: some View {
@@ -70,6 +71,7 @@ struct PlaybackHistoryView: View {
                 Spacer()
                 Button("Export", systemImage: "square.and.arrow.up") { exportHistory() }
                     .disabled(history.entries.isEmpty)
+                    .keyboardShortcut("e", modifiers: .command)
             }
 
             HStack(spacing: 10) {
@@ -148,13 +150,13 @@ struct PlaybackHistoryView: View {
     private func exportHistory() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "MenuMusic Playback History.json"
+        panel.nameFieldStringValue = L10n.string("MenuMusic Playback History.json")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try history.exportData().write(to: url, options: .atomic)
-            showExportFeedback("History exported")
+            showExportFeedback(L10n.string("History exported"))
         } catch {
-            showExportFeedback("Export failed")
+            showExportFeedback(L10n.string("Export failed"))
         }
     }
 
@@ -176,9 +178,9 @@ private enum HistoryRange: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .all: "All"
-        case .today: "Today"
-        case .week: "7 Days"
+        case .all: L10n.string("All")
+        case .today: L10n.string("Today")
+        case .week: L10n.string("7 Days")
         }
     }
 
