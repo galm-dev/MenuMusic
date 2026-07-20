@@ -9,7 +9,7 @@
         <string>pt-BR</string>
     </array>
     <key>CFBundleExecutable</key><string>MenuMusic</string>
-    <key>CFBundleIdentifier</key><string>dev.marcusmartins.MenuMusic.MVP</string>
+    <key>CFBundleIdentifier</key><string>dev.marcusmartins.MenuMusic.App</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>MenuMusic</string>
     <key>CFBundlePackageType</key><string>APPL</string>

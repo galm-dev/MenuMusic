@@ -4,7 +4,7 @@ set -euo pipefail
 CONFIGURATION="${1:-debug}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/MenuMusic.app"
-SIGNING_REQUIREMENT='=designated => identifier "dev.marcusmartins.MenuMusic.MVP"'
+SIGNING_REQUIREMENT='=designated => identifier "dev.marcusmartins.MenuMusic.App"'
 SIGNING_IDENTITY="${MENUMUSIC_CODESIGN_IDENTITY:--}"
 EXTRA_ARGS=()
 if [[ "${UI_TEST_HOST:-0}" == "1" ]]; then
@@ -15,6 +15,8 @@ cd "$ROOT"
 swift build -c "$CONFIGURATION" "${EXTRA_ARGS[@]}"
 BIN_DIR="$(swift build -c "$CONFIGURATION" "${EXTRA_ARGS[@]}" --show-bin-path)"
 
+mkdir -p "$ROOT/dist"
+touch "$ROOT/dist/.metadata_never_index"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/MenuMusic" "$APP/Contents/MacOS/MenuMusic"

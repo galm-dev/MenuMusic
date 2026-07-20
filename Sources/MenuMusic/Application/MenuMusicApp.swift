@@ -15,6 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     override init() {
+        #if !UI_TEST_HOST
+        LegacyPreferencesMigrator.migrateIfNeeded()
+        #endif
         diagnostics = AppDiagnosticsController()
         #if UI_TEST_HOST
         spotifyAccount = SpotifyAccountController(

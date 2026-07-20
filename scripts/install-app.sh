@@ -24,6 +24,11 @@ mkdir -p "$INSTALL_DIR"
 rm -rf "$APP"
 ditto "$ROOT/dist/MenuMusic.app" "$APP"
 codesign --verify --deep --strict "$APP"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+if [[ -x "$LSREGISTER" ]]; then
+  "$LSREGISTER" -u "$ROOT/dist/MenuMusic.app" >/dev/null 2>&1 || true
+  "$LSREGISTER" -f "$APP"
+fi
 open -na "$APP"
 
 echo "$APP"
