@@ -28,7 +28,7 @@ final class StatusBarCoordinator: NSObject {
         self.store = store
         self.diagnostics = diagnostics
         self.spotifyAccount = spotifyAccount
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "MenuMusicStatusItemV2"
         let historyController = PlaybackHistoryWindowController(store: store)
         self.historyController = historyController
@@ -56,7 +56,7 @@ final class StatusBarCoordinator: NSObject {
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
         statusItem.isVisible = true
-        button.imagePosition = .imageOnly
+        button.imagePosition = .imageLeading
         button.imageScaling = .scaleProportionallyDown
         button.target = self
         button.action = #selector(togglePopoverFromStatusItem(_:))
@@ -110,7 +110,15 @@ final class StatusBarCoordinator: NSObject {
             accessibilityDescription: accessibilityDescription
         ) ?? NSImage(systemSymbolName: "music.note", accessibilityDescription: accessibilityDescription)
         button.image?.isTemplate = true
-        button.title = ""
+        button.title = switch phase {
+        case .playing, .paused:
+            snapshot.track.map { track in
+                let prefix = String(track.title.prefix(28))
+                return " \(prefix)\(track.title.count > 28 ? "…" : "")"
+            } ?? ""
+        default:
+            ""
+        }
         button.toolTip = statusItemTooltip(phase: phase, snapshot: snapshot)
         mouseCaptureView.toolTip = button.toolTip
     }
