@@ -56,7 +56,7 @@ final class StatusBarCoordinator: NSObject {
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
         statusItem.isVisible = true
-        button.imagePosition = .imageLeading
+        button.imagePosition = .imageOnly
         button.imageScaling = .scaleProportionallyDown
         button.target = self
         button.action = #selector(togglePopoverFromStatusItem(_:))
@@ -104,10 +104,11 @@ final class StatusBarCoordinator: NSObject {
     private func updateStatusItem(phase: PlaybackPhase, snapshot: PlaybackSnapshot) {
         guard let button = statusItem.button else { return }
         let isPlaying = phase == .playing
+        let accessibilityDescription = L10n.string(isPlaying ? "Spotify is playing" : "Spotify playback")
         button.image = NSImage(
-            systemSymbolName: isPlaying ? "music.note" : "music.note.list",
-            accessibilityDescription: L10n.string(isPlaying ? "Spotify is playing" : "Spotify playback")
-        )
+            systemSymbolName: isPlaying ? "waveform.circle.fill" : "waveform.circle",
+            accessibilityDescription: accessibilityDescription
+        ) ?? NSImage(systemSymbolName: "music.note", accessibilityDescription: accessibilityDescription)
         button.image?.isTemplate = true
         button.title = ""
         button.toolTip = statusItemTooltip(phase: phase, snapshot: snapshot)
