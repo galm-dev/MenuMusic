@@ -121,7 +121,7 @@ final class AppDiagnosticsController: ObservableObject {
     Menu bar item: %@
     Launch at login: %@
     Local automation: %@
-    Input controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe
+    Input controls: Mouse wheel, middle/side buttons, trackpad scroll, inward pinch and horizontal swipe
     Privacy: No account tokens, playback history, track titles, usernames, or file paths included
     """
 }

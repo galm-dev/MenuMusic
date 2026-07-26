@@ -296,7 +296,7 @@ struct SettingsView: View {
                 DiagnosticsStatusRow(
                     icon: "cursorarrow.motionlines",
                     title: "Mouse & trackpad",
-                    detail: "Scroll adjusts Spotify volume; swipe or side buttons skip tracks.",
+                    detail: "Scroll adjusts Spotify volume; pinch toggles playback; swipe or side buttons skip tracks.",
                     status: "Ready",
                     tint: MenuMusicStyle.accent
                 )

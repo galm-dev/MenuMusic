@@ -73,6 +73,10 @@ final class StatusBarCoordinator: NSObject {
             guard let self, let button else { return }
             self.handle(interaction, from: button)
         }
+        mouseCaptureView.onPlaybackToggle = { [weak self, weak button] in
+            guard let self, let button else { return }
+            self.handle(.playPause, from: button)
+        }
         button.addSubview(mouseCaptureView)
         updateStatusItem(phase: store.phase, snapshot: store.snapshot)
     }
@@ -127,7 +131,7 @@ final class StatusBarCoordinator: NSObject {
         switch phase {
         case .playing, .paused:
             guard let track = snapshot.track else { return "MenuMusic" }
-            return "\(track.title) — \(track.artist)\n\(L10n.string("Scroll: Spotify volume · Swipe: previous/next"))"
+            return "\(track.title) — \(track.artist)\n\(L10n.string("Scroll: Spotify volume · Pinch: play/pause · Swipe: previous/next"))"
         case .permissionRequired:
             return L10n.string("MenuMusic needs Spotify Automation access")
         case .unavailable:
@@ -260,7 +264,9 @@ private final class StatusBarMouseCaptureView: NSView {
     var onMouseButton: ((Int) -> Void)?
     var onScroll: ((Double) -> Void)?
     var onNavigation: ((StatusBarInteraction) -> Void)?
+    var onPlaybackToggle: (() -> Void)?
     private var scrollAccumulator = StatusBarScrollAccumulator()
+    private var pinchAccumulator = StatusBarPinchAccumulator()
     private var lastScrollTimestamp = -Double.greatestFiniteMagnitude
     private var lastNavigationTimestamp = -Double.greatestFiniteMagnitude
 
@@ -339,6 +345,21 @@ private final class StatusBarMouseCaptureView: NSView {
             return
         }
         dispatchNavigation(interaction, timestamp: event.timestamp)
+    }
+
+    override func magnify(with event: NSEvent) {
+        if event.phase.contains(.began) {
+            pinchAccumulator.resetGesture()
+        }
+        defer {
+            if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+                pinchAccumulator.resetGesture()
+            }
+        }
+
+        if pinchAccumulator.interaction(magnification: Double(event.magnification)) == .playPause {
+            onPlaybackToggle?()
+        }
     }
 
     private func dispatchNavigation(_ interaction: StatusBarInteraction, timestamp: TimeInterval) {

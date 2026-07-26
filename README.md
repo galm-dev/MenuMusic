@@ -8,7 +8,7 @@ A small native macOS menu bar controller for Spotify. MenuMusic is built with Sw
 - play/pause, previous, and next;
 - track actions to open the current item in Spotify or copy its title, artist, album, combined credit, and Spotify link;
 - private local playback history with timestamps, search, period filters, track actions, and JSON export;
-- direct menu bar controls: middle click toggles playback, button 4 goes back, button 5 skips forward, vertical mouse or trackpad scrolling adjusts Spotify volume by 1% per line, and a horizontal two-finger swipe goes to the previous or next track;
+- direct menu bar controls: middle click or a two-finger inward pinch toggles playback, button 4 goes back, button 5 skips forward, vertical mouse or trackpad scrolling adjusts Spotify volume by 1% per line, and a horizontal two-finger swipe goes to the previous or next track;
 - compact Spotify volume HUD anchored below the menu bar item while scrolling;
 - clearly separated Spotify and Mac output volumes;
 - explicit Spotify Automation onboarding;

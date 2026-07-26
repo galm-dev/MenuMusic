@@ -100,8 +100,8 @@
 "Restore pending" = "Restore pending";
 "Schedule" = "Schedule";
 "Scheduled" = "Scheduled";
-"Scroll adjusts Spotify volume; swipe or side buttons skip tracks." = "Scroll adjusts Spotify volume; swipe or side buttons skip tracks.";
-"Scroll: Spotify volume · Swipe: previous/next" = "Scroll: Spotify volume · Swipe: previous/next";
+"Scroll adjusts Spotify volume; pinch toggles playback; swipe or side buttons skip tracks." = "Scroll adjusts Spotify volume; pinch toggles playback; swipe or side buttons skip tracks.";
+"Scroll: Spotify volume · Pinch: play/pause · Swipe: previous/next" = "Scroll: Spotify volume · Pinch: play/pause · Swipe: previous/next";
 "Search songs, artists, or albums" = "Search songs, artists, or albums";
 "Settings" = "Settings";
 "Setup & Diagnostics" = "Setup & Diagnostics";
@@ -218,4 +218,4 @@
 "Spotify could not update Your Library." = "Spotify could not update Your Library.";
 "Spotify returned an invalid library response." = "Spotify returned an invalid library response.";
 
-"diagnostics.report" = "MenuMusic Diagnostics\nVersion: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomation: %@\nPlayback: %@\nMenu bar item: %@\nLaunch at login: %@\nLocal automation: %@\nInput controls: Mouse wheel, middle/side buttons, trackpad scroll and horizontal swipe\nPrivacy: No account tokens, playback history, track titles, usernames, or file paths included";
+"diagnostics.report" = "MenuMusic Diagnostics\nVersion: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomation: %@\nPlayback: %@\nMenu bar item: %@\nLaunch at login: %@\nLocal automation: %@\nInput controls: Mouse wheel, middle/side buttons, trackpad scroll, inward pinch and horizontal swipe\nPrivacy: No account tokens, playback history, track titles, usernames, or file paths included";
