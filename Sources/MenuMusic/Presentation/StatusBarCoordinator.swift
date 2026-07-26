@@ -113,8 +113,8 @@ final class StatusBarCoordinator: NSObject {
         button.title = switch phase {
         case .playing, .paused:
             snapshot.track.map { track in
-                let prefix = String(track.title.prefix(28))
-                return " \(prefix)\(track.title.count > 28 ? "…" : "")"
+                let prefix = String(track.title.prefix(14))
+                return " \(prefix)\(track.title.count > 14 ? "…" : "")"
             } ?? ""
         default:
             ""
