@@ -80,22 +80,3 @@ struct StatusBarScrollAccumulator {
         return horizontalDistance < 0 ? .previous : .next
     }
 }
-
-struct StatusBarPinchAccumulator {
-    private static let threshold = 0.08
-    private var netMagnification = 0.0
-    private var didTogglePlayback = false
-
-    mutating func resetGesture() {
-        netMagnification = 0
-        didTogglePlayback = false
-    }
-
-    mutating func interaction(magnification: Double) -> StatusBarInteraction? {
-        guard !didTogglePlayback else { return nil }
-        netMagnification += magnification
-        guard netMagnification <= -Self.threshold else { return nil }
-        didTogglePlayback = true
-        return .playPause
-    }
-}

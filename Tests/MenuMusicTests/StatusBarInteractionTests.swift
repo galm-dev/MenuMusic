@@ -64,31 +64,3 @@ import Testing
     #expect(StatusBarScroll.navigationInteraction(forSwipeDeltaX: -1) == .previous)
     #expect(StatusBarScroll.navigationInteraction(forSwipeDeltaX: 1) == .next)
 }
-
-@Test func mapsOneInwardPinchToOnePlaybackToggle() {
-    var accumulator = StatusBarPinchAccumulator()
-
-    #expect(accumulator.interaction(magnification: 0.2) == nil)
-    accumulator.resetGesture()
-    #expect(accumulator.interaction(magnification: -0.03) == nil)
-    #expect(accumulator.interaction(magnification: -0.03) == nil)
-    #expect(accumulator.interaction(magnification: -0.02) == .playPause)
-    #expect(accumulator.interaction(magnification: -0.2) == nil)
-
-    accumulator.resetGesture()
-
-    #expect(accumulator.interaction(magnification: -0.08) == .playPause)
-}
-
-@Test func requiresNetInwardMagnificationBeforeTogglingPlayback() {
-    var accumulator = StatusBarPinchAccumulator()
-
-    #expect(accumulator.interaction(magnification: 0.1) == nil)
-    #expect(accumulator.interaction(magnification: -0.08) == nil)
-    #expect(accumulator.interaction(magnification: -0.1) == .playPause)
-
-    accumulator.resetGesture()
-    #expect(accumulator.interaction(magnification: -0.05) == nil)
-    accumulator.resetGesture()
-    #expect(accumulator.interaction(magnification: -0.03) == nil)
-}

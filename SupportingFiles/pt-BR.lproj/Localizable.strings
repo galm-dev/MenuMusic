@@ -100,8 +100,8 @@
 "Restore pending" = "Restauração pendente";
 "Schedule" = "Horário";
 "Scheduled" = "Agendado";
-"Scroll adjusts Spotify volume; pinch toggles playback; swipe or side buttons skip tracks." = "O scroll ajusta o volume do Spotify; o pinch pausa ou retoma; o gesto lateral ou os botões laterais mudam de faixa.";
-"Scroll: Spotify volume · Pinch: play/pause · Swipe: previous/next" = "Scroll: volume do Spotify · Pinch: pausar/retomar · Gesto lateral: anterior/próxima";
+"Scroll adjusts Spotify volume; swipe or side buttons skip tracks." = "O scroll ajusta o volume do Spotify; o gesto lateral ou os botões laterais mudam de faixa.";
+"Scroll: Spotify volume · Swipe: previous/next" = "Scroll: volume do Spotify · Gesto lateral: anterior/próxima";
 "Search songs, artists, or albums" = "Buscar músicas, artistas ou álbuns";
 "Settings" = "Ajustes";
 "Setup & Diagnostics" = "Configuração e diagnóstico";
@@ -218,4 +218,4 @@
 "Spotify could not update Your Library." = "O Spotify não conseguiu atualizar a Sua Biblioteca.";
 "Spotify returned an invalid library response." = "O Spotify retornou uma resposta de biblioteca inválida.";
 
-"diagnostics.report" = "Diagnóstico do MenuMusic\nVersão: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomação: %@\nReprodução: %@\nItem da barra de menus: %@\nAbrir ao iniciar sessão: %@\nAutomação local: %@\nControles: scroll do mouse, botões central/laterais, scroll do trackpad, pinch para dentro e gesto horizontal\nPrivacidade: nenhum token, histórico, título de faixa, nome de usuário ou caminho de arquivo incluído";
+"diagnostics.report" = "Diagnóstico do MenuMusic\nVersão: %@ (%@)\nmacOS: %@\nSpotify: %@\nAutomação: %@\nReprodução: %@\nItem da barra de menus: %@\nAbrir ao iniciar sessão: %@\nAutomação local: %@\nControles: scroll do mouse, botões central/laterais, scroll do trackpad e gesto horizontal\nPrivacidade: nenhum token, histórico, título de faixa, nome de usuário ou caminho de arquivo incluído";
