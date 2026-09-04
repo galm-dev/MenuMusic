@@ -24,6 +24,8 @@ final class PlaybackStore: ObservableObject {
     private var commandInFlight = false
     private var playbackRevision = 0
     private var feedbackTask: Task<Void, Never>?
+    private var liveObservers = 0
+    private var externalObservers: [any NSObjectProtocol] = []
 
     init(
         provider: any PlaybackProvider = SpotifyPlaybackProvider(),
@@ -42,6 +44,10 @@ final class PlaybackStore: ObservableObject {
     deinit {
         pollingTask?.cancel()
         feedbackTask?.cancel()
+        for observer in externalObservers {
+            DistributedNotificationCenter.default().removeObserver(observer)
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
     }
 
     var menuBarTitle: String {
@@ -53,35 +59,109 @@ final class PlaybackStore: ObservableObject {
 
     func start() {
         guard pollingTask == nil else { return }
+        observeExternalEvents()
+        restartPolling()
+    }
+
+    /// Registers a view that shows the playback position, which is the only
+    /// reason to ask Spotify for a snapshot every second. Every call must be
+    /// balanced with `endLiveUpdates()`.
+    func beginLiveUpdates() {
+        liveObservers += 1
+        guard liveObservers == 1, pollingTask != nil else { return }
+        restartPolling()
+    }
+
+    func endLiveUpdates() {
+        guard liveObservers > 0 else { return }
+        liveObservers -= 1
+        guard liveObservers == 0, pollingTask != nil else { return }
+        restartPolling()
+    }
+
+    private var pollInterval: TimeInterval {
+        // With no position on screen the menu bar only needs the track and the
+        // play state, and Spotify posts those as they happen; this poll is the
+        // fallback for changes that arrive without a notification.
+        guard liveObservers > 0 else { return phase == .unavailable ? 60 : 30 }
+        return switch phase {
+        case .playing: 1
+        case .paused, .idle: 3
+        default: 10
+        }
+    }
+
+    private func restartPolling(initialDelay: TimeInterval = 0) {
+        pollingTask?.cancel()
         pollingTask = Task { [weak self] in
+            if initialDelay > 0 {
+                do { try await Task.sleep(for: .seconds(initialDelay)) } catch { return }
+            }
             while !Task.isCancelled {
                 guard let self else { return }
                 await self.refresh()
-                let seconds = switch self.phase {
-                case .playing: 1
-                case .paused, .idle: 3
-                default: 10
-                }
-                try? await Task.sleep(for: .seconds(seconds))
+                let seconds = self.pollInterval
+                do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
             }
         }
     }
 
+    /// Coalesces bursts of Spotify notifications into a single refresh, and
+    /// restarts the poll so the next interval matches the new state.
+    private func scheduleImmediateRefresh() {
+        restartPolling(initialDelay: 0.15)
+    }
+
+    private func observeExternalEvents() {
+        guard externalObservers.isEmpty else { return }
+        externalObservers.append(
+            DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name("com.spotify.client.PlaybackStateChanged"),
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.scheduleImmediateRefresh() }
+            }
+        )
+
+        for name in [
+            NSWorkspace.didLaunchApplicationNotification,
+            NSWorkspace.didTerminateApplicationNotification
+        ] {
+            externalObservers.append(
+                NSWorkspace.shared.notificationCenter.addObserver(
+                    forName: name,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] notification in
+                    let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+                        as? NSRunningApplication
+                    guard application?.bundleIdentifier == "com.spotify.client" else { return }
+                    Task { @MainActor in self?.scheduleImmediateRefresh() }
+                }
+            )
+        }
+    }
+
     func refresh() async {
-        systemAudio = await audioService.snapshot()
+        // The Mac output volume is only shown next to the position, so it is
+        // read on the same cadence as the position.
+        if liveObservers > 0 {
+            setSystemAudio(await audioService.snapshot())
+        }
         guard !commandInFlight else { return }
         let availability = await provider.availability()
-        self.availability = availability
+        setAvailability(availability)
         guard !commandInFlight else { return }
         guard availability == .running else {
-            phase = .unavailable
-            snapshot = .idle
+            setPhase(.unavailable)
+            setSnapshot(.idle)
             history.observe(.idle)
-            errorMessage = availability == .notInstalled ? L10n.string("Spotify is not installed.") : nil
+            setErrorMessage(availability == .notInstalled ? L10n.string("Spotify is not installed.") : nil)
             return
         }
         guard permission != .notRequested else {
-            phase = .permissionRequired
+            setPhase(.permissionRequired)
             return
         }
         await loadSnapshot()
@@ -94,9 +174,9 @@ final class PlaybackStore: ObservableObject {
     func playPause() async {
         guard !commandInFlight else { return }
         let previousPhase = phase
-        phase = phase == .playing ? .paused : .playing
+        setPhase(phase == .playing ? .paused : .playing)
         if !(await performCommand({ try await self.provider.playPause() })) {
-            phase = previousPhase
+            setPhase(previousPhase)
         }
     }
 
@@ -120,7 +200,7 @@ final class PlaybackStore: ObservableObject {
 
         do {
             try await provider.seek(to: seconds)
-            errorMessage = nil
+            setErrorMessage(nil)
             if let confirmed = await confirmedSnapshot(
                 afterSeekingTo: seconds,
                 originalTrack: originalTrack,
@@ -129,7 +209,7 @@ final class PlaybackStore: ObservableObject {
                 apply(confirmed)
             }
         } catch {
-            errorMessage = error.localizedDescription
+            setErrorMessage(error.localizedDescription)
             snapshot.position = oldPosition
         }
     }
@@ -144,10 +224,10 @@ final class PlaybackStore: ObservableObject {
 
         do {
             try await provider.setVolume(value)
-            errorMessage = nil
+            setErrorMessage(nil)
         } catch {
             snapshot.playerVolume = oldVolume
-            errorMessage = error.localizedDescription
+            setErrorMessage(error.localizedDescription)
         }
     }
 
@@ -155,18 +235,18 @@ final class PlaybackStore: ObservableObject {
         systemAudio.volume = value
         do {
             try await audioService.setVolume(value)
-            errorMessage = nil
+            setErrorMessage(nil)
         } catch {
-            errorMessage = error.localizedDescription
-            systemAudio = await audioService.snapshot()
+            setErrorMessage(error.localizedDescription)
+            setSystemAudio(await audioService.snapshot())
         }
     }
 
     func toggleSystemMute() async {
         do {
             try await audioService.setMuted(!systemAudio.isMuted)
-            systemAudio = await audioService.snapshot()
-        } catch { errorMessage = error.localizedDescription }
+            setSystemAudio(await audioService.snapshot())
+        } catch { setErrorMessage(error.localizedDescription) }
     }
 
     func openSpotify() {
@@ -227,12 +307,12 @@ final class PlaybackStore: ObservableObject {
         } catch PlaybackProviderError.permissionDenied {
             guard requestedRevision == playbackRevision else { return }
             setPermission(.denied)
-            phase = .permissionRequired
-            errorMessage = L10n.string("Automation access is required to control Spotify.")
+            setPhase(.permissionRequired)
+            setErrorMessage(L10n.string("Automation access is required to control Spotify."))
         } catch {
             guard requestedRevision == playbackRevision else { return }
-            phase = .transientError
-            errorMessage = error.localizedDescription
+            setPhase(.transientError)
+            setErrorMessage(error.localizedDescription)
         }
     }
 
@@ -257,11 +337,38 @@ final class PlaybackStore: ObservableObject {
     }
 
     private func apply(_ newSnapshot: PlaybackSnapshot) {
-        snapshot = newSnapshot
-        phase = newSnapshot.phase
+        setSnapshot(newSnapshot)
+        setPhase(newSnapshot.phase)
         history.observe(newSnapshot)
         setPermission(.authorized)
-        errorMessage = nil
+        setErrorMessage(nil)
+    }
+
+    // Assigning a published property notifies every open window even when the
+    // value is unchanged, which rebuilds the whole SwiftUI graph on each poll.
+    private func setPhase(_ value: PlaybackPhase) {
+        guard phase != value else { return }
+        phase = value
+    }
+
+    private func setSnapshot(_ value: PlaybackSnapshot) {
+        guard snapshot != value else { return }
+        snapshot = value
+    }
+
+    private func setAvailability(_ value: PlayerAvailability) {
+        guard availability != value else { return }
+        availability = value
+    }
+
+    private func setSystemAudio(_ value: SystemAudioSnapshot) {
+        guard systemAudio != value else { return }
+        systemAudio = value
+    }
+
+    private func setErrorMessage(_ value: String?) {
+        guard errorMessage != value else { return }
+        errorMessage = value
     }
 
     @discardableResult
@@ -272,17 +379,18 @@ final class PlaybackStore: ObservableObject {
         defer { commandInFlight = false }
         do {
             try await command()
-            errorMessage = nil
+            setErrorMessage(nil)
             try? await Task.sleep(for: .milliseconds(250))
             await loadSnapshot()
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            setErrorMessage(error.localizedDescription)
             return false
         }
     }
 
     private func setPermission(_ value: AutomationPermission) {
+        guard permission != value else { return }
         permission = value
         defaults.set(value.rawValue, forKey: Keys.automationPermission)
     }

@@ -17,6 +17,7 @@ final class StatusBarCoordinator: NSObject {
     private var pendingSpotifyVolume: Double?
     private var spotifyVolumeCommitTask: Task<Void, Never>?
     private var lastSpotifyVolumeCommitTimestamp = -Double.greatestFiniteMagnitude
+    private var popoverIsLive = false
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -78,6 +79,7 @@ final class StatusBarCoordinator: NSObject {
     }
 
     private func configurePopover() {
+        popover.delegate = self
         popover.behavior = .transient
         popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let hostingController = NSHostingController(
@@ -252,6 +254,20 @@ final class StatusBarCoordinator: NSObject {
 
     func presentSettings() {
         settingsController.show()
+    }
+}
+
+extension StatusBarCoordinator: NSPopoverDelegate {
+    func popoverDidShow(_ notification: Notification) {
+        guard !popoverIsLive else { return }
+        popoverIsLive = true
+        store.beginLiveUpdates()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        guard popoverIsLive else { return }
+        popoverIsLive = false
+        store.endLiveUpdates()
     }
 }
 

@@ -3,10 +3,15 @@ import Foundation
 
 actor SpotifyPlaybackProvider: PlaybackProvider {
     private let bundleIdentifier = "com.spotify.client"
+    private var compiledScripts: [String: NSAppleScript] = [:]
+    private var knownInstalled = false
 
     func availability() -> PlayerAvailability {
-        guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) != nil else {
-            return .notInstalled
+        if !knownInstalled {
+            guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) != nil else {
+                return .notInstalled
+            }
+            knownInstalled = true
         }
         return NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty
             ? .notRunning
@@ -64,18 +69,38 @@ actor SpotifyPlaybackProvider: PlaybackProvider {
 
     func seek(to seconds: TimeInterval) throws {
         let safeValue = max(0, seconds)
-        _ = try execute("tell application id \"com.spotify.client\" to set player position to \(safeValue)")
+        _ = try execute(
+            "tell application id \"com.spotify.client\" to set player position to \(safeValue)",
+            reusable: false
+        )
     }
 
     func setVolume(_ value: Double) throws {
         let percent = Int((min(max(value, 0), 1) * 100).rounded())
-        _ = try execute("tell application id \"com.spotify.client\" to set sound volume to \(percent)")
+        _ = try execute(
+            "tell application id \"com.spotify.client\" to set sound volume to \(percent)",
+            reusable: false
+        )
     }
 
-    private func execute(_ source: String) throws -> NSAppleEventDescriptor {
-        guard let script = NSAppleScript(source: source) else {
-            throw PlaybackProviderError.malformedResponse
+    // Compiling a script runs the XProtect malware scan over its source, which
+    // costs far more than the Apple event itself. Scripts with a constant source
+    // are compiled once and reused; only seek and volume interpolate a value.
+    private func execute(_ source: String, reusable: Bool = true) throws -> NSAppleEventDescriptor {
+        let script: NSAppleScript
+        if reusable, let cached = compiledScripts[source] {
+            script = cached
+        } else {
+            guard let compiled = NSAppleScript(source: source) else {
+                throw PlaybackProviderError.malformedResponse
+            }
+            var compileError: NSDictionary?
+            if compiled.compileAndReturnError(&compileError), reusable {
+                compiledScripts[source] = compiled
+            }
+            script = compiled
         }
+
         var error: NSDictionary?
         let result = script.executeAndReturnError(&error)
         if let error, let number = error[NSAppleScript.errorNumber] as? Int {

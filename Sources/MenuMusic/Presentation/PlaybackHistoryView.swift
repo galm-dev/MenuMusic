@@ -3,13 +3,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct PlaybackHistoryView: View {
-    @ObservedObject var store: PlaybackStore
+    // The list is rebuilt and refiltered on every change this view observes, so
+    // it observes the history only; playback feedback is observed one level down.
+    let store: PlaybackStore
     @ObservedObject private var history: PlaybackHistoryStore
 
     @State private var query = ""
     @State private var range = HistoryRange.all
     @State private var exportFeedback: String?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(store: PlaybackStore) {
         self.store = store
@@ -48,14 +49,8 @@ struct PlaybackHistoryView: View {
         .frame(minWidth: 520, minHeight: 500)
         .background(MenuMusicSurface())
         .overlay(alignment: .topTrailing) {
-            if let feedback = store.trackActionFeedback ?? exportFeedback {
-                TrackActionFeedbackView(message: feedback)
-                    .padding(12)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
+            HistoryFeedbackOverlay(store: store, exportFeedback: exportFeedback)
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: store.trackActionFeedback)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: exportFeedback)
     }
 
     private var header: some View {
@@ -166,6 +161,25 @@ struct PlaybackHistoryView: View {
             try? await Task.sleep(for: .seconds(1.4))
             exportFeedback = nil
         }
+    }
+}
+
+private struct HistoryFeedbackOverlay: View {
+    @ObservedObject var store: PlaybackStore
+    let exportFeedback: String?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if let feedback = store.trackActionFeedback ?? exportFeedback {
+                TrackActionFeedbackView(message: feedback)
+                    .padding(12)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: store.trackActionFeedback)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: exportFeedback)
     }
 }
 

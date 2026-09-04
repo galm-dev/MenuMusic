@@ -12,6 +12,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
     private let presentation: MiniPlayerPresentationState
     private let showHistory: () -> Void
     private var shouldCenterOnFirstShow: Bool
+    private var isLive = false
     private var keyMonitor: Any?
     private var cancellables = Set<AnyCancellable>()
 
@@ -77,6 +78,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
         guard let window else { return }
         if window.isVisible {
             window.orderOut(nil)
+            updateLiveUpdates()
         } else {
             show()
         }
@@ -91,6 +93,24 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
         }
         window.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
+        updateLiveUpdates()
+    }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        updateLiveUpdates()
+    }
+
+    /// The mini player is the only window that shows a moving position, so the
+    /// store polls every second only while this window is actually on screen.
+    private func updateLiveUpdates() {
+        let shouldBeLive = window?.occlusionState.contains(.visible) == true
+        guard shouldBeLive != isLive else { return }
+        isLive = shouldBeLive
+        if shouldBeLive {
+            store.beginLiveUpdates()
+        } else {
+            store.endLiveUpdates()
+        }
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
@@ -111,6 +131,7 @@ final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
             presentation.saveExpandedSize(sender.contentLayoutRect.size)
         }
         sender.orderOut(nil)
+        updateLiveUpdates()
         return false
     }
 
